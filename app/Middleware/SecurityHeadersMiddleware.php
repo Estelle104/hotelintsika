@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use flight\Engine;
-use Tracy\Debugger;
 
 /**
  * Canonical middleware example — constructor injection + before().
@@ -32,7 +31,8 @@ class SecurityHeadersMiddleware
 
         // Tracy debug bar injects inline CSS in development
         $styleSrc = "'self' 'nonce-{$nonce}'";
-        if (class_exists(Debugger::class) && Debugger::$showBar === true) {
+        $debugger = 'Tracy\\Debugger';
+        if (class_exists($debugger) && $debugger::$showBar === true) {
             $styleSrc = "'self' 'unsafe-inline'";
         }
 
