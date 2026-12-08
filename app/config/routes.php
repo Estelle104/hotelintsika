@@ -9,22 +9,24 @@
  */
 
 use App\Controller\HomeController;
-use App\Controller\PostController;
+use App\Controller\AuthController;
 use App\Middleware\SecurityHeadersMiddleware;
-use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config) {
+$router->group('', function (Router $router) {
+
+    // Page d'accueil
     $router->get('/', [HomeController::class, 'index']);
 
-    // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
-    if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/posts', [PostController::class, 'index']);
-        $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+    // Authentification
+    $router->get('/login', [AuthController::class, 'showLogin']);
+    $router->post('/login', [AuthController::class, 'login']);
 
-        $router->group('/api', function (Router $router) {
-            $router->get('/posts', [PostController::class, 'apiIndex']);
-            $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
-        });
-    }
+    // Inscription
+    $router->get('/inscription', [AuthController::class, 'showInscription']);
+    $router->post('/inscription', [AuthController::class, 'inscription']);
+
+    // Déconnexion
+    $router->post('/logout', [AuthController::class, 'logout']);
+
 }, [SecurityHeadersMiddleware::class]);
