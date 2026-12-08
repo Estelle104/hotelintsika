@@ -10,6 +10,7 @@ use flight\Session;
 use PDO;
 use Throwable;
 use App\Utils\UserRole;
+use RuntimeException;
 
 class CommandeController
 {
@@ -73,6 +74,222 @@ class CommandeController
         $id = $stmt->fetchColumn();
 
         return $id ? (int) $id : null;
+    }
+
+    private function obtenirJetonCsrf(): string
+    {
+        $token = $this->session->get('commande_csrf_token');
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('commande_csrf_token', $token);
+        }
+
+        return $token;
+    }
+
+    private function verifierJetonCsrf(): bool
+    {
+        $token = \flight\net\Request::getHeader('X-CSRF-Token');
+        $expected = $this->session->get('commande_csrf_token');
+
+        if (is_string($expected) && $expected !== '' && hash_equals($expected, $token)) {
+            return true;
+        }
+
+        $this->app->json([
+            'success' => false,
+            'message' => 'Jeton CSRF invalide.'
+        ], 403);
+
+        return false;
+    }
+
+    private function baseUrl(): string
+    {
+        return (string) $this->app->get('flight.base_url');
+    }
+
+    private function libelleStatut(?string $statut): string
+    {
+        $libelles = [
+            'EN_ATTENTE' => 'En attente',
+            'CONFIRMEE' => 'Confirmée',
+            'EN_PREPARATION' => 'En préparation',
+            'PRETE' => 'Prête',
+            'EN_LIVRAISON' => 'En livraison',
+            'LIVREE' => 'Livrée',
+            'ANNULEE' => 'Annulée',
+        ];
+        $cle = strtoupper(str_replace(' ', '_', (string) $statut));
+
+        return $libelles[$cle] ?? (string) $statut;
+    }
+
+    private function libelleModeLivraison(?string $mode): string
+    {
+        $libelles = [
+            'SUR_PLACE' => 'Sur place',
+            'A_EMPORTER' => 'À emporter',
+            'LIVRAISON' => 'Livraison',
+        ];
+
+        return $libelles[(string) $mode] ?? (string) $mode;
+    }
+
+    public function pageClientIndex(): void
+    {
+        $utilisateurId = (int) $this->session->get('utilisateur_id');
+
+        if (!$this->estClient() || $utilisateurId <= 0) {
+            $this->app->halt(403, 'Accès réservé aux clients.');
+            return;
+        }
+
+        $clientId = $this->getClientId($utilisateurId);
+        if ($clientId === null) {
+            $this->app->halt(403, 'Profil client introuvable.');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT c.id, c.date_commande, c.montant_total,
+                    s.libelle AS statut, ml.libelle AS mode_livraison
+             FROM commande c
+             LEFT JOIN statut s ON s.id = c.id_statut
+             LEFT JOIN mode_livraison ml ON ml.id = c.mode_livraison
+             WHERE c.id_client = ? AND c.supprime_le IS NULL
+             ORDER BY c.date_commande DESC'
+        );
+        $stmt->execute([$clientId]);
+        $commandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($commandes as &$commande) {
+            $commande['statut_affiche'] = $this->libelleStatut($commande['statut'] ?? null);
+            $commande['mode_affiche'] = $this->libelleModeLivraison($commande['mode_livraison'] ?? null);
+        }
+        unset($commande);
+
+        $this->app->render('client/commandes/index', [
+            'baseUrl' => $this->baseUrl(),
+            'commandes' => $commandes,
+            'csrfToken' => $this->obtenirJetonCsrf(),
+        ]);
+    }
+
+    public function pageManagerIndex(): void
+    {
+        if (!$this->estGestionnaire()) {
+            $this->app->halt(403, 'Accès réservé aux gestionnaires.');
+            return;
+        }
+
+        $stmt = $this->db->query(
+            'SELECT c.id, c.date_commande, c.montant_total,
+                    cl.nom AS nom_client, s.libelle AS statut,
+                    ml.libelle AS mode_livraison
+             FROM commande c
+             INNER JOIN client cl ON cl.id = c.id_client
+             LEFT JOIN statut s ON s.id = c.id_statut
+             LEFT JOIN mode_livraison ml ON ml.id = c.mode_livraison
+             WHERE c.supprime_le IS NULL
+             ORDER BY c.date_commande DESC'
+        );
+        if ($stmt === false) {
+            throw new RuntimeException('Impossible de charger les commandes.');
+        }
+
+        $commandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($commandes as &$commande) {
+            $commande['statut_affiche'] = $this->libelleStatut($commande['statut'] ?? null);
+            $commande['mode_affiche'] = $this->libelleModeLivraison($commande['mode_livraison'] ?? null);
+        }
+        unset($commande);
+
+        $this->app->render('gestionnaire/commandes/index', [
+            'baseUrl' => $this->baseUrl(),
+            'commandes' => $commandes,
+            'csrfToken' => $this->obtenirJetonCsrf(),
+        ]);
+    }
+
+    public function pageShow(int $id): void
+    {
+        $utilisateurId = (int) $this->session->get('utilisateur_id');
+        $estGestionnaire = $this->estGestionnaire();
+
+        if ($utilisateurId <= 0 || (!$estGestionnaire && !$this->estClient())) {
+            $this->app->halt(403, 'Accès interdit.');
+            return;
+        }
+
+        $params = [$id];
+        $sql = 'SELECT c.*, cl.nom AS nom_client, s.libelle AS statut,
+                       ml.libelle AS mode_livraison
+                FROM commande c
+                INNER JOIN client cl ON cl.id = c.id_client
+                LEFT JOIN statut s ON s.id = c.id_statut
+                LEFT JOIN mode_livraison ml ON ml.id = c.mode_livraison
+                WHERE c.id = ? AND c.supprime_le IS NULL';
+
+        if (!$estGestionnaire) {
+            $clientId = $this->getClientId($utilisateurId);
+            if ($clientId === null) {
+                $this->app->halt(403, 'Profil client introuvable.');
+                return;
+            }
+            $sql .= ' AND c.id_client = ?';
+            $params[] = $clientId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $commande = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$commande) {
+            $this->app->halt(404, 'Commande introuvable.');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT cl.id_plat, p.nom, cl.quantite, cl.prix_unitaire,
+                    (cl.quantite * cl.prix_unitaire) AS sous_total
+             FROM commande_ligne cl
+             INNER JOIN plat p ON p.id = cl.id_plat
+             WHERE cl.id_commande = ?
+             ORDER BY p.nom'
+        );
+        $stmt->execute([$id]);
+        $lignes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $stmt = $this->db->prepare(
+            'SELECT h.daty, s.libelle AS statut
+             FROM histo_commande h
+             INNER JOIN statut s ON s.id = h.id_statut
+             WHERE h.id_commande = ?
+             ORDER BY h.daty, h.id'
+        );
+        $stmt->execute([$id]);
+        $historique = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($historique as &$evenement) {
+            $evenement['statut_affiche'] = $this->libelleStatut($evenement['statut'] ?? null);
+        }
+        unset($evenement);
+
+        $donnees = [
+            'baseUrl' => $this->baseUrl(),
+            'commande' => $commande,
+            'lignes' => $lignes,
+            'historique' => $historique,
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'statutAffiche' => $this->libelleStatut($commande['statut'] ?? null),
+            'modeAffiche' => $this->libelleModeLivraison($commande['mode_livraison'] ?? null),
+            'statuts' => ['CONFIRMEE', 'EN_PREPARATION', 'PRETE', 'EN_LIVRAISON', 'LIVREE', 'ANNULEE'],
+        ];
+        $vue = $estGestionnaire ? 'gestionnaire/commandes/show' : 'client/commandes/show';
+
+        $this->app->render($vue, $donnees);
     }
 
     /**
@@ -140,15 +357,25 @@ class CommandeController
             return;
         }
 
+        if (!$this->verifierJetonCsrf()) {
+            return;
+        }
+
         $data = $this->app->request()->data;
 
-        $modeLivraison = trim((string) ($data->mode_livraison ?? ''));
-        $adresse = trim((string) ($data->adresse_livraison ?? ''));
+        $modeValue = $data->mode_livraison ?? null;
+        $adresseValue = $data->adresse_livraison ?? null;
+        $modeLivraison = is_string($modeValue) ? trim($modeValue) : '';
+        $adresse = is_string($adresseValue) ? trim($adresseValue) : '';
 
-        if ($modeLivraison === '') {
+        if (
+            !in_array($modeLivraison, ['SUR_PLACE', 'A_EMPORTER', 'LIVRAISON'], true)
+            || ($modeLivraison === 'LIVRAISON' && $adresse === '')
+            || strlen($adresse) > 255
+        ) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Le mode de livraison est obligatoire.'
+                'message' => 'Choisissez un mode valide et renseignez une adresse pour la livraison.'
             ], 400);
 
             return;
@@ -199,7 +426,7 @@ class CommandeController
             }
 
             // Récupérer ou créer le statut initial.
-            $idStatut = $this->getOuCreerId('statut', 'En attente');
+            $idStatut = $this->getOuCreerId('statut', 'EN_ATTENTE');
 
             // Récupérer ou créer le mode de livraison.
             $idMode = $this->getOuCreerId('mode_livraison', $modeLivraison);
@@ -457,13 +684,18 @@ class CommandeController
             return;
         }
 
-        $data = $this->app->request()->data;
-        $libelle = trim((string) ($data->libelle ?? ''));
+        if (!$this->verifierJetonCsrf()) {
+            return;
+        }
 
-        if ($libelle === '') {
+        $data = $this->app->request()->data;
+        $libelleValue = $data->libelle ?? null;
+        $libelle = is_string($libelleValue) ? trim($libelleValue) : '';
+
+        if (!in_array($libelle, ['CONFIRMEE', 'EN_PREPARATION', 'PRETE', 'EN_LIVRAISON', 'LIVREE', 'ANNULEE'], true)) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Le libellé du statut est obligatoire.'
+                'message' => 'Le statut sélectionné est invalide.'
             ], 400);
 
             return;

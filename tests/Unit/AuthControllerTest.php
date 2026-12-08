@@ -33,6 +33,14 @@ class AuthControllerTest extends TestCase
             )'
         );
         $db->exec(
+            'CREATE TABLE client (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_utilisateur INTEGER NOT NULL,
+                nom TEXT NOT NULL,
+                email TEXT NOT NULL
+            )'
+        );
+        $db->exec(
             "INSERT INTO roles (libelle) VALUES
                 ('Visiteur'), ('Client'), ('Gestionnaire'), ('Administrateur')"
         );
@@ -91,6 +99,18 @@ class AuthControllerTest extends TestCase
         $this->assertIsArray($utilisateur);
         $this->assertSame(2, (int) $utilisateur['id_role']);
         $this->assertSame('Client', $utilisateur['libelle']);
+
+        $stmt = $db->prepare(
+            'SELECT nom, email FROM client WHERE id_utilisateur = (
+                SELECT id FROM utilisateur WHERE email = ?
+            )'
+        );
+        $stmt->execute(['estelle@example.com']);
+        $profilClient = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $this->assertIsArray($profilClient);
+        $this->assertSame('Rojo Estelle', $profilClient['nom']);
+        $this->assertSame('estelle@example.com', $profilClient['email']);
     }
 
     /**

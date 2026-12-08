@@ -16,9 +16,9 @@
 <body>
     <header class="top">
         <div class="wrap"><a class="logo" href="<?= $baseUrl ?>accueil/client">HOTELINTSIKA</a>
-            <nav aria-label="Navigation principale"><a href="#" aria-current="page">Accueil</a><a
-                    href="#menu">Menu</a><a href="#historique">Mes commandes</a><a href="#">Mon profil</a></nav>
-            <a class="btn sec" href="#">Panier (2)</a><a class="btn" href="#">Se déconnecter</a>
+            <nav aria-label="Navigation principale"><a href="<?= $baseUrl ?>accueil/client" aria-current="page">Accueil</a><a
+                    href="<?= $baseUrl ?>client/menu">Menu</a><a href="<?= $baseUrl ?>client/commandes">Mes commandes</a></nav>
+            <a class="btn sec" href="<?= $baseUrl ?>client/panier">Mon panier</a>
         </div>
     </header>
     <main>

@@ -109,10 +109,9 @@ class AuthController
                 return;
             }
 
-            // Hacher le mot de passe
             $hash = password_hash($mdp, PASSWORD_DEFAULT);
+            $this->db->beginTransaction();
 
-            // Insérer le nouvel utilisateur
             $stmt = $this->db->prepare(
                 'INSERT INTO utilisateur
                 (nom, email, mot_de_passe_hash, id_role)
@@ -126,9 +125,20 @@ class AuthController
                 UserRole::CLIENT
             ]);
 
-            // Redirection vers la connexion
+            $idUtilisateur = (int) $this->db->lastInsertId();
+            $stmt = $this->db->prepare(
+                'INSERT INTO client (id_utilisateur, nom, email)
+                 VALUES (?, ?, ?)'
+            );
+            $stmt->execute([$idUtilisateur, $nomComplet, $email]);
+
+            $this->db->commit();
             $this->app->redirect('/login');
         } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
             $this->app->render('auth/inscription', [
                 'erreur' => 'Une erreur est survenue lors de l inscription.'
             ]);
