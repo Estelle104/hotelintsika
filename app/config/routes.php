@@ -20,6 +20,10 @@ $router->group('', function (Router $router) use ($app) {
 
     // Page d'accueil
     $router->get('/', [HomeController::class, 'index']);
+    $router->get('/accueil/visiteur', [HomeController::class, 'index']);
+    $router->get('/accueil/client', [HomeController::class, 'client']);
+    $router->get('/accueil/gestionnaire', [HomeController::class, 'manager']);
+    $router->get('/accueil/administrateur', [HomeController::class, 'administrator']);
 
     // Authentification et inscription
     $router->get('/login', [AuthController::class, 'showLogin']);

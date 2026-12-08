@@ -31,7 +31,27 @@ class HomeController
 
     public function index(): void
     {
-        $this->app->render('accueil-gestionnaire', [
+        $this->renderHome('inscription');
+    }
+
+    public function client(): void
+    {
+        $this->renderHome('accueil-client');
+    }
+
+    public function manager(): void
+    {
+        $this->renderHome('accueil-gestionnaire');
+    }
+
+    public function administrator(): void
+    {
+        $this->renderHome('accueil-administrateur');
+    }
+
+    private function renderHome(string $view): void
+    {
+        $this->app->render($view, [
             'baseUrl' => $this->config->baseUrl(),
         ]);
     }
