@@ -1,4 +1,8 @@
 {
     "index_root": "public/index.php",
-    "app_root": "app/"
+    "app_root": "app/",
+    "database": {
+        "driver": "sqlite",
+        "file_path": "database.sqlite"
+    }
 }
