@@ -5,6 +5,7 @@
  *
  * @var \flight\net\Router $router
  * @var \flight\Engine<object> $app
+ * @var \flight\Session $session
  * @var \App\Utils\Config $config
  */
 
@@ -16,7 +17,7 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($app) {
+$router->group('', function (Router $router) use ($app, $session) {
 
     // Page d'accueil
     $router->get('/', [HomeController::class, 'index']);
@@ -32,7 +33,7 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/inscription', [AuthController::class, 'inscription']);
 
     // Connexion obligatoire
-    $router->group('', function (Router $router) use ($app) {
+    $router->group('', function (Router $router) use ($app, $session) {
 
         $router->post('/logout', [AuthController::class, 'logout']);
 
@@ -41,19 +42,31 @@ $router->group('', function (Router $router) use ($app) {
             $router->get('', function () {
                 echo "Espace administrateur";
             });
-        }, [new RoleMiddleware($app, [3])]);
+        }, [
+            static function (array $params = []) use ($app, $session): void {
+                (new RoleMiddleware($app, $session, [3]))->before($params);
+            },
+        ]);
 
         $router->group('/gestionnaire', function (Router $router) {
             $router->get('', function () {
                 echo "Espace gestionnaire";
             });
-        }, [new RoleMiddleware($app, [2, 3])]);
+        }, [
+            static function (array $params = []) use ($app, $session): void {
+                (new RoleMiddleware($app, $session, [2, 3]))->before($params);
+            },
+        ]);
 
         $router->group('/utilisateur', function (Router $router) {
             $router->get('', function () {
                 echo "Espace utilisateur";
             });
-        }, [new RoleMiddleware($app, [1, 2, 3])]);
+        }, [
+            static function (array $params = []) use ($app, $session): void {
+                (new RoleMiddleware($app, $session, [1, 2, 3]))->before($params);
+            },
+        ]);
 
         // Gestion des clients
         $router->get('/clients', [ClientController::class, 'index']);

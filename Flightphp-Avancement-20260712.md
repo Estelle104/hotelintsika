@@ -55,10 +55,10 @@ Lenteur de connexion
 
 ## Étape 2 : Environnement
 
-- [ ] PHP installé (version : …)
-- [ ] Composer installé (version : …)
-- [ ] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
-- [ ] Environnement identique ou comparable chez les deux membres
+- [x] PHP installé (version : …)
+- [x] Composer installé (version : …)
+- [x] Extension `pdo_sqlite` présente (vérifiée avec `php -m`)
+- [x] Environnement identique ou comparable chez les deux membres
 
 **Difficultés rencontrées et solutions trouvées :** …
 
@@ -66,28 +66,39 @@ Lenteur de connexion
 
 ## Étape 3 : Premier « Hello » avec Flight
 
-- [ ] FlightPHP installé
-- [ ] Une première route répond dans le navigateur
-- [ ] Choix de départ : minimal / squelette (barrer la mention inutile)
-- [ ] Le rôle de chaque dossier ou fichier principal est compris
+- [x] FlightPHP installé
+- [x] Une première route répond dans le navigateur
+- [x] Choix de départ : minimal / squelette (barrer la mention inutile)
+- [x] Le rôle de chaque dossier ou fichier principal est compris
 
 **Explication, en 3 lignes, du chemin parcouru par une requête (navigateur, route, réponse) :**
 
-…
+Les requetes sont envoyer depuis le navigateur , une requete est associer a une route , et une route est associer a un controller. Donc depuis le navigateur , les requetes sont intercepter par le controller correspondant puis applique les regles metier associer(acces base , calcul,...) , puis renvoie les reponses vers le navigateur.
 
 ---
 
 ## Étape 4 : Cahier des charges et note de recherche
 
-- [ ] Cahier des charges lu par les deux membres
-- [ ] Rôles et droits de chaque rôle définis (tableau ci-dessous)
-- [ ] Réponses aux pistes de recherche commencées
+- [x] Cahier des charges lu par les deux membres
+- [x] Rôles et droits de chaque rôle définis (tableau ci-dessous)
+- [x] Réponses aux pistes de recherche commencées
 
 **Droits par rôle :**
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Consulter les plats | Oui | Oui | Oui | Oui |
+| Consulter les catégories | Oui | Oui | Oui | Oui |
+| Gérer les clients | Non | Oui | Oui | Oui |
+| Gérer les paniers | Non | Oui | Oui | Oui |
+| Gérer les commandes | Non | Oui | Oui | Oui |
+| Consulter l'historique des commandes | Non | Oui | Oui | Oui |
+| Gérer les catégories et les plats | Non | Non | Oui | Oui |
+| Gérer les paiements | Non | Oui | Oui | Oui |
+| Gérer les caisses | Non | Non | Oui | Oui |
+| Gérer les mouvements de caisse | Non | Non | Oui | Oui |
+| Consulter le tableau de bord | Non | Non | Oui | Oui |
+| Gérer les utilisateurs et les rôles | Non | Non | Non | Oui |
 
 **Pistes de recherche traitées :**
 
@@ -99,11 +110,11 @@ Lenteur de connexion
 
 ## Étape 5 : Modèle de données et base SQLite
 
-- [ ] Attributs, types, clés et contraintes définis pour chaque entité
-- [ ] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
-- [ ] Fichier `schema.sql` écrit
-- [ ] Fichier `seed.sql` avec des données de démonstration
-- [ ] Base SQLite créée à partir des scripts
+- [x] Attributs, types, clés et contraintes définis pour chaque entité
+- [x] Schéma du modèle dessiné (image ou fichier ajouté au dépôt)
+- [x] Fichier `schema.sql` écrit
+- [x] Fichier `seed.sql` avec des données de démonstration
+- [x] Base SQLite créée à partir des scripts
 - [ ] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
@@ -136,8 +147,8 @@ Lenteur de connexion
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
+| Inscription | [ ] | 08-12-2026 | ETU004219 + ETU004185 |
+| Connexion avec mot de passe haché | [ ] | 08-12-2026 | ETU004219 + ETU004185 |
 | Déconnexion | [ ] | … | … |
 | Protection des pages selon le rôle | [ ] | … | … |
 | Contrôle des droits sur chaque route | [ ] | … | … |
@@ -184,8 +195,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| Membre 1: Estelle104 | Backend, base de données et sécurité |
+| Membre 2: AndryKT | Interfaces, intégration frontend et ergonomie |
 
 ---
 
