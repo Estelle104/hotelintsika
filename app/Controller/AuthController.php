@@ -7,6 +7,7 @@ use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
 use PDOException;
+use App\Utils\UserRole;
 
 class AuthController
 {
@@ -122,7 +123,7 @@ class AuthController
                 $nomComplet,
                 $email,
                 $hash,
-                self::ROLE_UTILISATEUR
+                UserRole::CLIENT
             ]);
 
             // Redirection vers la connexion
@@ -211,16 +212,20 @@ class AuthController
         $roleId = (int) $this->session->get('utilisateur_role');
 
         switch ($roleId) {
-            case self::ROLE_ADMIN:
+            case UserRole::VISITEUR:
+                $this->app->redirect('/accueil/visiteur');
+                break;
+
+            case UserRole::CLIENT:
+                $this->app->redirect('/utilisateur');
+                break;
+
+            case UserRole::ADMINISTRATEUR:
                 $this->app->redirect('/admin');
                 break;
 
-            case self::ROLE_GESTIONNAIRE:
+            case UserRole::GESTIONNAIRE:
                 $this->app->redirect('/gestionnaire');
-                break;
-
-            case self::ROLE_UTILISATEUR:
-                $this->app->redirect('/utilisateur');
                 break;
 
             default:
@@ -244,7 +249,7 @@ class AuthController
     private function renderHome(string $view): void
     {
         $this->app->render($view, [
-            'baseUrl' => $this->config->baseUrl(),
+            'baseUrl' => $this->app->get('flight.base_url'),
         ]);
     }
 }

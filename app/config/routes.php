@@ -12,12 +12,17 @@
 use App\Controller\HomeController;
 use App\Controller\AuthController;
 use App\Controller\ClientController;
-use App\Middleware\SecurityHeadersMiddleware;
-use App\Middleware\AuthMiddleware;
-use App\Middleware\RoleMiddleware;
-use flight\net\Router;
 use App\Controller\CategorieController;
 use App\Controller\PlatController;
+use App\Controller\CommandeController;
+use App\Controller\CaisseController;
+use App\Controller\PaiementController;
+use App\Controller\PanierController;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
+use App\Middleware\SecurityHeadersMiddleware;
+use App\Utils\UserRole;
+use flight\net\Router;
 
 $router->group('', function (Router $router) use ($app, $session) {
 
@@ -39,24 +44,45 @@ $router->group('', function (Router $router) use ($app, $session) {
 
         $router->post('/logout', [AuthController::class, 'logout']);
 
-        // Rôles : 1 = Visiteur, 2 = Client, 3 = Gestionnaire, 4 = Administrateur
+        // Rôles définis par le seed, dans son ordre d'insertion.
+        $adminRoleMiddleware = new RoleMiddleware($app, $session, [UserRole::ADMINISTRATEUR]);
+        /** @param array<string, mixed> $params */
+        $adminRoleGuard = static function (array $params = []) use ($adminRoleMiddleware): void {
+            $adminRoleMiddleware->before($params);
+        };
+
+        $managerRoleMiddleware = new RoleMiddleware(
+            $app,
+            $session,
+            [UserRole::GESTIONNAIRE, UserRole::ADMINISTRATEUR]
+        );
+        /** @param array<string, mixed> $params */
+        $managerRoleGuard = static function (array $params = []) use ($managerRoleMiddleware): void {
+            $managerRoleMiddleware->before($params);
+        };
+
+        $userRoleMiddleware = new RoleMiddleware($app, $session, [
+            UserRole::VISITEUR,
+            UserRole::CLIENT,
+            UserRole::GESTIONNAIRE,
+            UserRole::ADMINISTRATEUR,
+        ]);
+        /** @param array<string, mixed> $params */
+        $userRoleGuard = static function (array $params = []) use ($userRoleMiddleware): void {
+            $userRoleMiddleware->before($params);
+        };
+
         $router->group('/admin', function (Router $router) {
             $router->get('', function () {
                 echo "Espace administrateur";
             });
-        }, [
-            static function (array $params = []) use ($app, $session): void {
-                (new RoleMiddleware($app, $session, [4]))->before($params);
-            },
-        ]);
+        }, [$adminRoleGuard]);
 
         $router->group('/gestionnaire', function (Router $router) {
-            $router->get('', [HomeController::class, 'manager']);
-        }, [
-            static function (array $params = []) use ($app, $session): void {
-                (new RoleMiddleware($app, $session, [3, 4]))->before($params);
-            },
-        ]);
+            $router->get('', function () {
+                echo "Espace gestionnaire";
+            });
+        }, [$managerRoleGuard]);
 
         // Vues HTML du gestionnaire. Ces routes restent explicites pour le moment.
         $managerPageMiddleware = static function (array $params = []) use ($app, $session): void {
@@ -79,11 +105,7 @@ $router->group('', function (Router $router) use ($app, $session) {
             $router->get('', function () {
                 echo "Espace utilisateur";
             });
-        }, [
-            static function (array $params = []) use ($app, $session): void {
-                (new RoleMiddleware($app, $session, [2]))->before($params);
-            },
-        ]);
+        }, [$userRoleGuard]);
 
         // Gestion des clients
         $router->get('/clients', [ClientController::class, 'index']);
@@ -115,5 +137,52 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->post('/plats/@id:[0-9]+/photo', [PlatController::class, 'updatePhoto']);
         $router->put('/plats/@id:[0-9]+/disponibilite', [PlatController::class, 'updateDisponibilite']);
         $router->delete('/plats/@id:[0-9]+', [PlatController::class, 'delete']);
+
+        // =====================================
+        // GESTION DU PANIER
+        // =====================================
+
+        $router->get('/panier', [PanierController::class, 'index']);
+
+        $router->post('/panier/lignes', [PanierController::class, 'ajouter']);
+
+        $router->put('/panier/lignes/@idPlat:[0-9]+', [PanierController::class, 'modifier']);
+
+        $router->delete('/panier/lignes/@idPlat:[0-9]+', [PanierController::class, 'retirer']);
+
+        $router->delete('/panier', [PanierController::class, 'vider']);
+
+
+        // =====================================
+        // GESTION DES COMMANDES
+        // =====================================
+
+        $router->post('/commandes', [CommandeController::class, 'creer']);
+
+        $router->get('/commandes', [CommandeController::class, 'index']);
+
+        $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'show']);
+
+        $router->put('/commandes/@id:[0-9]+/statut', [CommandeController::class, 'changerStatut']);
+
+        $router->get('/commandes/@id:[0-9]+/historique', [CommandeController::class, 'historique']);
+
+        // =====================================
+        // PAIEMENTS
+        // =====================================
+
+        $router->get('/paiements', [PaiementController::class, 'index']);
+        $router->get('/paiements/@id:[0-9]+', [PaiementController::class, 'show']);
+        $router->post('/paiements', [PaiementController::class, 'store']);
+
+        // =====================================
+        // CAISSES ET MOUVEMENTS
+        // =====================================
+
+        $router->get('/caisses', [CaisseController::class, 'index']);
+        $router->post('/caisses', [CaisseController::class, 'store']);
+        $router->get('/caisses/@id:[0-9]+/mouvements', [CaisseController::class, 'mouvements']);
+        $router->post('/caisses/@id:[0-9]+/mouvements', [CaisseController::class, 'enregistrerMouvement']);
+        $router->get('/caisses/@id:[0-9]+', [CaisseController::class, 'show']);
     }, [AuthMiddleware::class]);
 }, [SecurityHeadersMiddleware::class]);

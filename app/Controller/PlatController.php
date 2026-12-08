@@ -10,6 +10,7 @@ use flight\Session;
 use PDO;
 use PDOException;
 use RuntimeException;
+use App\Utils\UserRole;
 
 class PlatController
 {
@@ -34,8 +35,7 @@ class PlatController
             return false;
         }
 
-        $rolesAutorises = $gestionnaireSeulement ? [3, 4] : [1, 2, 3, 4];
-        if (!in_array((int) $role, $rolesAutorises, true)) {
+        if (!UserRole::isManagerOrAdmin((int) $role)) {
             $this->app->json(['success' => false, 'message' => 'Accès interdit.'], 403);
             return false;
         }
