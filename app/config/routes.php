@@ -4,7 +4,7 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \flight\Session $session
  * @var \App\Utils\Config $config
  */
@@ -39,14 +39,14 @@ $router->group('', function (Router $router) use ($app, $session) {
 
         $router->post('/logout', [AuthController::class, 'logout']);
 
-        // Rôles : 1 = Client, 2 = Gestionnaire, 3 = Administrateur
+        // Rôles : 1 = Visiteur, 2 = Client, 3 = Gestionnaire, 4 = Administrateur
         $router->group('/admin', function (Router $router) {
             $router->get('', function () {
                 echo "Espace administrateur";
             });
         }, [
             static function (array $params = []) use ($app, $session): void {
-                (new RoleMiddleware($app, $session, [3]))->before($params);
+                (new RoleMiddleware($app, $session, [4]))->before($params);
             },
         ]);
 
@@ -54,20 +54,26 @@ $router->group('', function (Router $router) use ($app, $session) {
             $router->get('', [HomeController::class, 'manager']);
         }, [
             static function (array $params = []) use ($app, $session): void {
-                (new RoleMiddleware($app, $session, [2, 3]))->before($params);
+                (new RoleMiddleware($app, $session, [3, 4]))->before($params);
             },
         ]);
 
         // Vues HTML du gestionnaire. Ces routes restent explicites pour le moment.
         $managerPageMiddleware = static function (array $params = []) use ($app, $session): void {
-            (new RoleMiddleware($app, $session, [2, 3]))->before($params);
+            (new RoleMiddleware($app, $session, [3, 4]))->before($params);
         };
         $router->get('/gestionnaire/plats', [PlatController::class, 'pageIndex'])->addMiddleware($managerPageMiddleware);
         $router->get('/gestionnaire/plats/nouveau', [PlatController::class, 'pageCreate'])->addMiddleware($managerPageMiddleware);
-        $router->get('/gestionnaire/plats/modifier', [PlatController::class, 'pageEdit'])->addMiddleware($managerPageMiddleware);
+        $router->post('/gestionnaire/plats/nouveau', [PlatController::class, 'pageStore'])->addMiddleware($managerPageMiddleware);
+        $router->get('/gestionnaire/plats/modifier/@id:[0-9]+', [PlatController::class, 'pageEdit'])->addMiddleware($managerPageMiddleware);
+        $router->post('/gestionnaire/plats/modifier/@id:[0-9]+', [PlatController::class, 'pageUpdate'])->addMiddleware($managerPageMiddleware);
+        $router->post('/gestionnaire/plats/supprimer/@id:[0-9]+', [PlatController::class, 'pageDelete'])->addMiddleware($managerPageMiddleware);
         $router->get('/gestionnaire/categories', [CategorieController::class, 'pageIndex'])->addMiddleware($managerPageMiddleware);
         $router->get('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageCreate'])->addMiddleware($managerPageMiddleware);
-        $router->get('/gestionnaire/categories/modifier', [CategorieController::class, 'pageEdit'])->addMiddleware($managerPageMiddleware);
+        $router->post('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageStore'])->addMiddleware($managerPageMiddleware);
+        $router->get('/gestionnaire/categories/modifier/@id:[0-9]+', [CategorieController::class, 'pageEdit'])->addMiddleware($managerPageMiddleware);
+        $router->post('/gestionnaire/categories/modifier/@id:[0-9]+', [CategorieController::class, 'pageUpdate'])->addMiddleware($managerPageMiddleware);
+        $router->post('/gestionnaire/categories/supprimer/@id:[0-9]+', [CategorieController::class, 'pageDelete'])->addMiddleware($managerPageMiddleware);
 
         $router->group('/utilisateur', function (Router $router) {
             $router->get('', function () {
@@ -75,7 +81,7 @@ $router->group('', function (Router $router) use ($app, $session) {
             });
         }, [
             static function (array $params = []) use ($app, $session): void {
-                (new RoleMiddleware($app, $session, [1, 2, 3]))->before($params);
+                (new RoleMiddleware($app, $session, [2]))->before($params);
             },
         ]);
 

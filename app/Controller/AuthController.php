@@ -15,9 +15,9 @@ class AuthController
     private Session $session;
 
     // Identifiants des rôles
-    private const ROLE_ADMIN = 1;
-    private const ROLE_GESTIONNAIRE = 2;
-    private const ROLE_UTILISATEUR = 3;
+    private const ROLE_ADMIN = 4;
+    private const ROLE_GESTIONNAIRE = 3;
+    private const ROLE_UTILISATEUR = 2;
 
     public function __construct(
         Engine $app,

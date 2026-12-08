@@ -4,6 +4,11 @@ $activePage = 'categories';
 $isEdit = $isEdit ?? false;
 $categorie = is_array($categorie ?? null) ? $categorie : [];
 $titre = $isEdit ? 'Modifier une catégorie' : 'Ajouter une catégorie';
+$csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
+$erreur = (string) ($erreur ?? '');
+$action = $isEdit
+    ? $baseUrl . 'gestionnaire/categories/modifier/' . (int) ($categorie['id'] ?? 0)
+    : $baseUrl . 'gestionnaire/categories/nouvelle';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -27,17 +32,20 @@ $titre = $isEdit ? 'Modifier une catégorie' : 'Ajouter une catégorie';
                 <a class="btn sec" href="<?= $baseUrl ?>gestionnaire/categories">Retour aux catégories</a>
             </header>
 
-            <p class="note-maquette">Maquette front-end : l’enregistrement sera connecté au backend dans une prochaine étape.</p>
+            <?php if ($erreur !== ''): ?>
+                <p class="note-maquette" role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
 
             <section>
                 <div class="carte formulaire-gestion">
-                    <form action="#" method="post">
+                    <form action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" method="post">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                         <label for="libelle">Nom de la catégorie</label>
                         <input id="libelle" name="libelle" type="text" maxlength="50" required placeholder="Ex. Plats principaux"
                             value="<?= htmlspecialchars((string) ($categorie['libelle'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                         <div class="boutons-formulaire">
                             <a class="btn sec" href="<?= $baseUrl ?>gestionnaire/categories">Annuler</a>
-                            <button class="btn" type="button"><?= $isEdit ? 'Enregistrer les modifications' : 'Enregistrer la catégorie' ?></button>
+                            <button class="btn" type="submit"><?= $isEdit ? 'Enregistrer les modifications' : 'Enregistrer la catégorie' ?></button>
                         </div>
                     </form>
                 </div>

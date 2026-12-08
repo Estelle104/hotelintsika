@@ -1,6 +1,8 @@
 <?php
 $baseUrl = htmlspecialchars($baseUrl ?? '/', ENT_QUOTES, 'UTF-8');
 $activePage = 'categories';
+$categories = is_array($categories ?? null) ? $categories : [];
+$csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -24,7 +26,9 @@ $activePage = 'categories';
                 <a class="btn" href="<?= $baseUrl ?>gestionnaire/categories/nouvelle">Ajouter une catégorie</a>
             </header>
 
-            <p class="note-maquette">Maquette front-end : les actions ne sont pas encore reliées au backend.</p>
+            <?php if (($message ?? '') !== ''): ?>
+                <p class="note-maquette" role="status"><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
 
             <section aria-labelledby="liste-categories-title">
                 <h2 id="liste-categories-title">Toutes les catégories</h2>
@@ -38,30 +42,22 @@ $activePage = 'categories';
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td><strong>Plats principaux</strong></td>
-                                <td>2 plats</td>
-                                <td class="actions-tableau">
-                                    <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/categories/modifier?id=1">Modifier</a>
-                                    <button class="btn danger petit" type="button">Supprimer</button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td><strong>Desserts</strong></td>
-                                <td>1 plat</td>
-                                <td class="actions-tableau">
-                                    <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/categories/modifier?id=2">Modifier</a>
-                                    <button class="btn danger petit" type="button">Supprimer</button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td><strong>Boissons</strong></td>
-                                <td>0 plat</td>
-                                <td class="actions-tableau">
-                                    <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/categories/modifier?id=3">Modifier</a>
-                                    <button class="btn danger petit" type="button">Supprimer</button>
-                                </td>
-                            </tr>
+                            <?php if ($categories === []): ?>
+                                <tr><td colspan="3">Aucune catégorie enregistrée.</td></tr>
+                            <?php endif; ?>
+                            <?php foreach ($categories as $categorie): ?>
+                                <tr>
+                                    <td><strong><?= htmlspecialchars((string) $categorie['libelle'], ENT_QUOTES, 'UTF-8') ?></strong></td>
+                                    <td><?= (int) $categorie['nombre_plats'] ?> plat<?= (int) $categorie['nombre_plats'] === 1 ? '' : 's' ?></td>
+                                    <td class="actions-tableau">
+                                        <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/categories/modifier/<?= (int) $categorie['id'] ?>">Modifier</a>
+                                        <form action="<?= $baseUrl ?>gestionnaire/categories/supprimer/<?= (int) $categorie['id'] ?>" method="post">
+                                            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                            <button class="btn danger petit" type="submit">Supprimer</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>

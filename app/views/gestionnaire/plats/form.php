@@ -3,7 +3,13 @@ $baseUrl = htmlspecialchars($baseUrl ?? '/', ENT_QUOTES, 'UTF-8');
 $activePage = 'plats';
 $isEdit = $isEdit ?? false;
 $plat = is_array($plat ?? null) ? $plat : [];
+$categories = is_array($categories ?? null) ? $categories : [];
+$csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
+$erreur = (string) ($erreur ?? '');
 $titre = $isEdit ? 'Modifier un plat' : 'Ajouter un plat';
+$action = $isEdit
+    ? $baseUrl . 'gestionnaire/plats/modifier/' . (int) ($plat['id'] ?? 0)
+    : $baseUrl . 'gestionnaire/plats/nouveau';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -27,11 +33,14 @@ $titre = $isEdit ? 'Modifier un plat' : 'Ajouter un plat';
                 <a class="btn sec" href="<?= $baseUrl ?>gestionnaire/plats">Retour aux plats</a>
             </header>
 
-            <p class="note-maquette">Maquette front-end : l’enregistrement sera connecté au backend dans une prochaine étape.</p>
+            <?php if ($erreur !== ''): ?>
+                <p class="note-maquette" role="alert"><?= htmlspecialchars($erreur, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
 
             <section>
                 <div class="carte formulaire-gestion">
-                    <form action="#" method="post" enctype="multipart/form-data">
+                    <form action="<?= htmlspecialchars($action, ENT_QUOTES, 'UTF-8') ?>" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                         <div class="champs-formulaire">
                             <div>
                                 <label for="nom">Nom du plat</label>
@@ -47,9 +56,11 @@ $titre = $isEdit ? 'Modifier un plat' : 'Ajouter un plat';
                                 <label for="categorie">Catégorie</label>
                                 <select id="categorie" name="id_categorie" required>
                                     <option value="">Choisir une catégorie</option>
-                                    <option value="1"<?= (int) ($plat['id_categorie'] ?? 0) === 1 ? ' selected' : '' ?>>Plats principaux</option>
-                                    <option value="2"<?= (int) ($plat['id_categorie'] ?? 0) === 2 ? ' selected' : '' ?>>Desserts</option>
-                                    <option value="3"<?= (int) ($plat['id_categorie'] ?? 0) === 3 ? ' selected' : '' ?>>Boissons</option>
+                                    <?php foreach ($categories as $categorie): ?>
+                                        <option value="<?= (int) $categorie['id'] ?>"<?= (int) ($plat['id_categorie'] ?? 0) === (int) $categorie['id'] ? ' selected' : '' ?>>
+                                            <?= htmlspecialchars((string) $categorie['libelle'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
                                 </select>
                             </div>
                             <div>
@@ -71,7 +82,7 @@ $titre = $isEdit ? 'Modifier un plat' : 'Ajouter un plat';
                         </div>
                         <div class="boutons-formulaire">
                             <a class="btn sec" href="<?= $baseUrl ?>gestionnaire/plats">Annuler</a>
-                            <button class="btn" type="button"><?= $isEdit ? 'Enregistrer les modifications' : 'Enregistrer le plat' ?></button>
+                            <button class="btn" type="submit"><?= $isEdit ? 'Enregistrer les modifications' : 'Enregistrer le plat' ?></button>
                         </div>
                     </form>
                 </div>
