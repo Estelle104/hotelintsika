@@ -213,7 +213,7 @@ Ces fonctionnalités concerneront principalement les clients, les plats, les com
 
 ## 5. Données
 
-L'application utilisera une base de données relationnelle PostgreSQL.
+L'application utilisera sqlite comme bd
 
 ### Entités principales
 
