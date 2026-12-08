@@ -31,7 +31,7 @@ class HomeController
 
     public function index(): void
     {
-        $this->app->render('index', [
+        $this->app->render('accueil-gestionnaire', [
             'baseUrl' => $this->config->baseUrl(),
         ]);
     }
