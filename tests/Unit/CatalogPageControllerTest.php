@@ -33,14 +33,14 @@ class CatalogPageControllerTest extends TestCase
         $updateApp->expects($this->once())
             ->method('redirect')
             ->with('/gestionnaire/categories?status=updated');
-        (new CategorieController($updateApp, $db, $session))->pageUpdate($categoryId);
+        (new CategorieController($updateApp, $db, $session))->pageUpdate((string) $categoryId);
         self::assertSame('Jus', $this->fetchColumn($db, 'SELECT libelle FROM categorie WHERE id = ' . $categoryId));
 
         $deleteApp = $this->createApp(['csrf_token' => 'valid-token']);
         $deleteApp->expects($this->once())
             ->method('redirect')
             ->with('/gestionnaire/categories?status=deleted');
-        (new CategorieController($deleteApp, $db, $session))->pageDelete($categoryId);
+        (new CategorieController($deleteApp, $db, $session))->pageDelete((string) $categoryId);
         self::assertFalse($this->fetchColumn($db, 'SELECT id FROM categorie WHERE id = ' . $categoryId));
     }
 
@@ -78,7 +78,7 @@ class CatalogPageControllerTest extends TestCase
         $updateApp->expects($this->once())
             ->method('redirect')
             ->with('/gestionnaire/plats?status=updated');
-        (new PlatController($updateApp, $db, $session))->pageUpdate($platId);
+        (new PlatController($updateApp, $db, $session))->pageUpdate((string) $platId);
 
         $updated = $this->fetchRow($db, 'SELECT nom, prix, disponible FROM plat WHERE id = ' . $platId);
         self::assertIsArray($updated);
@@ -90,7 +90,7 @@ class CatalogPageControllerTest extends TestCase
         $deleteApp->expects($this->once())
             ->method('redirect')
             ->with('/gestionnaire/plats?status=deleted');
-        (new PlatController($deleteApp, $db, $session))->pageDelete($platId);
+        (new PlatController($deleteApp, $db, $session))->pageDelete((string) $platId);
         self::assertNotFalse($this->fetchColumn($db, 'SELECT supprime_le FROM plat WHERE id = ' . $platId));
     }
 
@@ -123,7 +123,7 @@ class CatalogPageControllerTest extends TestCase
             ->method('redirect')
             ->with('/gestionnaire/categories?status=used');
 
-        (new CategorieController($app, $db, $this->createSession()))->pageDelete($categoryId);
+        (new CategorieController($app, $db, $this->createSession()))->pageDelete((string) $categoryId);
 
         self::assertSame(1, (int) $this->fetchColumn($db, 'SELECT COUNT(*) FROM categorie WHERE id = ' . $categoryId));
     }
@@ -186,7 +186,7 @@ class CatalogPageControllerTest extends TestCase
                         && count($data['categories']) === 1;
                 })
             );
-        (new PlatController($platApp, $db, $this->createSession()))->pageEdit($platId);
+        (new PlatController($platApp, $db, $this->createSession()))->pageEdit((string) $platId);
 
         $categoryApp = $this->createApp();
         $categoryApp->expects($this->once())
@@ -199,7 +199,45 @@ class CatalogPageControllerTest extends TestCase
                         && $data['categorie']['libelle'] === 'Plats';
                 })
             );
-        (new CategorieController($categoryApp, $db, $this->createSession()))->pageEdit($categoryId);
+        (new CategorieController($categoryApp, $db, $this->createSession()))->pageEdit((string) $categoryId);
+    }
+
+    public function testAvailabilityCanBeUpdatedWithAStringRouteId(): void
+    {
+        $db = $this->createDatabase();
+        $db->exec("INSERT INTO categorie (libelle) VALUES ('Plats')");
+        $categoryId = (int) $db->lastInsertId();
+        $db->prepare(
+            'INSERT INTO plat (nom, prix, id_categorie, disponible) VALUES (?, ?, ?, ?)'
+        )->execute(['Romazava', 8000, $categoryId, 1]);
+        $platId = (int) $db->lastInsertId();
+        $app = $this->createApp(['disponible' => '0']);
+        $app->expects($this->once())
+            ->method('json')
+            ->with($this->callback(static function (array $payload): bool {
+                return $payload['success'] === true && $payload['disponible'] === 0;
+            }));
+        $session = new Session(['start_session' => false]);
+        $session->set('utilisateur_id', 10);
+        $session->set('utilisateur_role', 3);
+        $session->set('catalogue_csrf_token', 'valid-token');
+        $previousToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        $_SERVER['HTTP_X_CSRF_TOKEN'] = 'valid-token';
+
+        try {
+            (new PlatController($app, $db, $session))->updateDisponibilite((string) $platId);
+        } finally {
+            if ($previousToken === null) {
+                unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+            } else {
+                $_SERVER['HTTP_X_CSRF_TOKEN'] = $previousToken;
+            }
+        }
+
+        self::assertSame(
+            0,
+            (int) $this->fetchColumn($db, 'SELECT disponible FROM plat WHERE id = ' . $platId)
+        );
     }
 
     /**

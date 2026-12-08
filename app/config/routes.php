@@ -155,6 +155,9 @@ $router->group('', function (Router $router) use ($app, $session) {
 
         $router->post('/panier/lignes', [PanierController::class, 'ajouter']);
 
+        // HTML forms submit POST; the client uses this route for quantity updates.
+        $router->post('/panier/lignes/@idPlat:[0-9]+', [PanierController::class, 'modifier']);
+
         $router->put('/panier/lignes/@idPlat:[0-9]+', [PanierController::class, 'modifier']);
 
         $router->delete('/panier/lignes/@idPlat:[0-9]+', [PanierController::class, 'retirer']);

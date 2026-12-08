@@ -105,6 +105,13 @@ class PlatController
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    private function identifierRoute(string $id): ?int
+    {
+        $validatedId = filter_var($id, FILTER_VALIDATE_INT);
+
+        return $validatedId !== false && $validatedId > 0 ? $validatedId : null;
+    }
+
     /**
      * @param array<string,mixed> $plat
      */
@@ -176,14 +183,20 @@ class PlatController
         $this->afficherFormulaire(false, ['disponible' => 1]);
     }
 
-    public function pageEdit(int $id): void
+    public function pageEdit(string $id): void
     {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Plat introuvable.');
+            return;
+        }
+
         $stmt = $this->db->prepare(
             'SELECT id, nom, prix, id_categorie, descriptions, photo_url, disponible
              FROM plat
              WHERE id = ? AND supprime_le IS NULL'
         );
-        $stmt->execute([$id]);
+        $stmt->execute([$validatedId]);
         $plat = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$plat) {
@@ -261,8 +274,14 @@ class PlatController
         $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=created');
     }
 
-    public function pageUpdate(int $id): void
+    public function pageUpdate(string $id): void
     {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Plat introuvable.');
+            return;
+        }
+
         if (!$this->verifierJetonCsrfForm()) {
             return;
         }
@@ -270,7 +289,7 @@ class PlatController
         $checkPlat = $this->db->prepare(
             'SELECT id FROM plat WHERE id = ? AND supprime_le IS NULL'
         );
-        $checkPlat->execute([$id]);
+        $checkPlat->execute([$validatedId]);
 
         if (!$checkPlat->fetch()) {
             $this->app->halt(404, 'Plat introuvable.');
@@ -281,7 +300,7 @@ class PlatController
         $nom = $data->nom ?? null;
         $description = $data->descriptions ?? null;
         $plat = [
-            'id' => $id,
+            'id' => $validatedId,
             'nom' => is_string($nom) ? trim($nom) : '',
             'prix' => $data->prix ?? '',
             'id_categorie' => $data->id_categorie ?? '',
@@ -329,7 +348,7 @@ class PlatController
                 $plat['descriptions'] !== '' ? $plat['descriptions'] : null,
                 $disponible,
                 $photoUrl,
-                $id,
+                $validatedId,
             ]);
         } catch (PDOException $e) {
             $this->afficherFormulaire(true, $plat, 'Impossible de modifier le plat.');
@@ -342,8 +361,14 @@ class PlatController
         $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=updated');
     }
 
-    public function pageDelete(int $id): void
+    public function pageDelete(string $id): void
     {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Plat introuvable.');
+            return;
+        }
+
         if (!$this->verifierJetonCsrfForm()) {
             return;
         }
@@ -352,7 +377,7 @@ class PlatController
             'UPDATE plat SET supprime_le = CURRENT_TIMESTAMP
              WHERE id = ? AND supprime_le IS NULL'
         );
-        $stmt->execute([$id]);
+        $stmt->execute([$validatedId]);
 
         $status = $stmt->rowCount() > 0 ? 'deleted' : 'missing';
         $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=' . $status);
@@ -626,9 +651,15 @@ class PlatController
     }
 
     // PUT /plats/@id/disponibilite
-    public function updateDisponibilite(int $id): void
+    public function updateDisponibilite(string $id): void
     {
         if (!$this->verifierAcces(true) || !$this->verifierJetonCsrfApi()) return;
+
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->json(['success' => false, 'message' => 'Plat introuvable.'], 404);
+            return;
+        }
 
         $data = $this->app->request()->data;
         $disponible = filter_var($data->disponible ?? null, FILTER_VALIDATE_INT);
@@ -646,13 +677,13 @@ class PlatController
              SET disponible = ?
              WHERE id = ? AND supprime_le IS NULL'
         );
-        $stmt->execute([$disponible, $id]);
+        $stmt->execute([$disponible, $validatedId]);
 
         if ($stmt->rowCount() === 0) {
             $check = $this->db->prepare(
                 'SELECT id FROM plat WHERE id = ? AND supprime_le IS NULL'
             );
-            $check->execute([$id]);
+            $check->execute([$validatedId]);
 
             if (!$check->fetch()) {
                 $this->app->json(['success' => false, 'message' => 'Plat introuvable.'], 404);

@@ -61,7 +61,7 @@ $activePage = 'panier';
                                     <td><?= number_format((int) $ligne['prix'], 0, ',', ' ') ?> Ar</td>
                                     <td>
                                         <form action="<?= $baseUrl ?>panier/lignes/<?= (int) $ligne['id_plat'] ?>" method="post"
-                                            data-api-method="PUT"
+                                            data-api-method="POST"
                                             data-api-url="<?= $baseUrl ?>panier/lignes/<?= (int) $ligne['id_plat'] ?>">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <label class="sr-only" for="quantite-<?= (int) $ligne['id_plat'] ?>">Quantité de <?= htmlspecialchars((string) $ligne['nom'], ENT_QUOTES, 'UTF-8') ?></label>

@@ -143,12 +143,153 @@ class HomeController
 
     public function manager(): void
     {
-        $this->renderHome('accueil-gestionnaire');
+        $utilisateurId = (int) $this->session->get('utilisateur_id');
+        $roleId = (int) $this->session->get('utilisateur_role');
+
+        if ($utilisateurId <= 0 || !UserRole::isManagerOrAdmin($roleId)) {
+            $this->app->redirect('/login');
+            return;
+        }
+
+        $utc = new \DateTimeZone('UTC');
+        $debutJournee = (new \DateTimeImmutable('today'))->setTimezone($utc)->format('Y-m-d H:i:s');
+        $finJournee = (new \DateTimeImmutable('tomorrow'))->setTimezone($utc)->format('Y-m-d H:i:s');
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS commandes_aujourdhui,
+                    COALESCE(SUM(
+                        CASE WHEN COALESCE(s.libelle, '') = 'ANNULEE'
+                             THEN 0 ELSE c.montant_total END
+                    ), 0) AS ventes_aujourdhui
+             FROM commande c
+             LEFT JOIN statut s ON s.id = c.id_statut
+             WHERE c.supprime_le IS NULL
+               AND c.date_commande >= ?
+               AND c.date_commande < ?"
+        );
+        $stmt->execute([$debutJournee, $finJournee]);
+        $resume = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($resume)) {
+            throw new \RuntimeException('Impossible de lire les statistiques du tableau de bord.');
+        }
+
+        $stmt = $this->db->query(
+            "SELECT c.id, c.date_commande, c.montant_total,
+                    cl.nom AS nom_client, s.libelle AS statut
+             FROM commande c
+             INNER JOIN client cl ON cl.id = c.id_client
+             LEFT JOIN statut s ON s.id = c.id_statut
+             WHERE c.supprime_le IS NULL
+               AND COALESCE(s.libelle, '') NOT IN ('LIVREE', 'ANNULEE')
+             ORDER BY c.date_commande ASC
+             LIMIT 8"
+        );
+        if ($stmt === false) {
+            throw new \RuntimeException('Impossible de charger les commandes à traiter.');
+        }
+        $commandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($commandes as &$commande) {
+            $commande['statut_affiche'] = $this->libelleStatut($commande['statut'] ?? null);
+        }
+        unset($commande);
+
+        $stmt = $this->db->query(
+            'SELECT id, nom, disponible
+             FROM plat
+             WHERE supprime_le IS NULL
+             ORDER BY nom'
+        );
+        if ($stmt === false) {
+            throw new \RuntimeException('Impossible de charger la disponibilité des plats.');
+        }
+        $plats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $platsDisponibles = 0;
+        foreach ($plats as $plat) {
+            if ((int) $plat['disponible'] === 1) {
+                $platsDisponibles++;
+            }
+        }
+
+        $this->app->render('accueil-gestionnaire', [
+            'baseUrl' => $this->config->baseUrl(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'csrfToken' => $this->obtenirJetonCsrf('catalogue_csrf_token'),
+            'nomGestionnaire' => (string) $this->session->get('utilisateur_nom'),
+            'commandesAujourdhui' => (int) $resume['commandes_aujourdhui'],
+            'ventesAujourdhui' => (int) $resume['ventes_aujourdhui'],
+            'nombrePlatsDisponibles' => $platsDisponibles,
+            'commandes' => $commandes,
+            'plats' => $plats,
+        ]);
     }
 
     public function administrator(): void
     {
-        $this->renderHome('accueil-administrateur');
+        $utilisateurId = (int) $this->session->get('utilisateur_id');
+        if (
+            $utilisateurId <= 0
+            || (int) $this->session->get('utilisateur_role') !== UserRole::ADMINISTRATEUR
+        ) {
+            $this->app->redirect('/login');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT nom
+             FROM utilisateur
+             WHERE id = ? AND id_role = ? AND actif = 1'
+        );
+        $stmt->execute([$utilisateurId, UserRole::ADMINISTRATEUR]);
+        $nomAdministrateur = $stmt->fetchColumn();
+        if (!is_string($nomAdministrateur)) {
+            $this->app->halt(403, 'Accès interdit : compte administrateur inactif ou introuvable.');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) AS nombre_comptes,
+                    COALESCE(SUM(CASE WHEN actif = 1 THEN 1 ELSE 0 END), 0) AS comptes_actifs,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_visiteurs,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_clients,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_gestionnaires,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_administrateurs
+             FROM utilisateur'
+        );
+        $stmt->execute([
+            UserRole::VISITEUR,
+            UserRole::CLIENT,
+            UserRole::GESTIONNAIRE,
+            UserRole::ADMINISTRATEUR,
+        ]);
+        $statistiques = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($statistiques)) {
+            throw new \RuntimeException('Impossible de charger les statistiques des comptes.');
+        }
+
+        $stmt = $this->db->query(
+            'SELECT u.id, u.nom, u.email, u.actif, u.cree_le, r.libelle AS role
+             FROM utilisateur u
+             INNER JOIN roles r ON r.id = u.id_role
+             ORDER BY u.cree_le DESC, u.id DESC
+             LIMIT 10'
+        );
+        if ($stmt === false) {
+            throw new \RuntimeException('Impossible de charger les comptes récents.');
+        }
+
+        $this->app->render('accueil-administrateur', [
+            'baseUrl' => $this->config->baseUrl(),
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'nomAdministrateur' => $nomAdministrateur,
+            'nombreComptes' => (int) $statistiques['nombre_comptes'],
+            'comptesActifs' => (int) $statistiques['comptes_actifs'],
+            'nombreVisiteurs' => (int) $statistiques['nombre_visiteurs'],
+            'nombreClients' => (int) $statistiques['nombre_clients'],
+            'nombreGestionnaires' => (int) $statistiques['nombre_gestionnaires'],
+            'nombreAdministrateurs' => (int) $statistiques['nombre_administrateurs'],
+            'comptes' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+        ]);
     }
 
     private function renderHome(string $view): void
@@ -159,13 +300,13 @@ class HomeController
         ]);
     }
 
-    private function obtenirJetonCsrf(): string
+    private function obtenirJetonCsrf(string $key = 'commande_csrf_token'): string
     {
-        $token = $this->session->get('commande_csrf_token');
+        $token = $this->session->get($key);
 
         if (!is_string($token) || $token === '') {
             $token = bin2hex(random_bytes(32));
-            $this->session->set('commande_csrf_token', $token);
+            $this->session->set($key, $token);
         }
 
         return $token;
@@ -183,6 +324,7 @@ class HomeController
             'ANNULEE' => 'Annulée',
         ];
 
-        return $libelles[(string) $statut] ?? (string) $statut;
+        // return $libelles[(string) $statut] ?? (string) $statut;
+        return $libelles[$statut ?? ''] ?? (string) $statut;
     }
 }
