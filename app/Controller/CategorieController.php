@@ -92,6 +92,13 @@ class CategorieController
         return (string) $this->app->get('flight.base_url');
     }
 
+    private function identifierRoute(string $id): ?int
+    {
+        $validatedId = filter_var($id, FILTER_VALIDATE_INT);
+
+        return $validatedId !== false && $validatedId > 0 ? $validatedId : null;
+    }
+
     /**
      * @param array<string,mixed> $categorie
      */
@@ -141,10 +148,16 @@ class CategorieController
         $this->afficherFormulaire(false, ['libelle' => '']);
     }
 
-    public function pageEdit(int $id): void
+    public function pageEdit(string $id): void
     {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Catégorie introuvable.');
+            return;
+        }
+
         $stmt = $this->db->prepare('SELECT id, libelle FROM categorie WHERE id = ?');
-        $stmt->execute([$id]);
+        $stmt->execute([$validatedId]);
         $categorie = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$categorie) {
@@ -180,15 +193,21 @@ class CategorieController
         $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=created');
     }
 
-    public function pageUpdate(int $id): void
+    public function pageUpdate(string $id): void
     {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Catégorie introuvable.');
+            return;
+        }
+
         if (!$this->verifierJetonCsrfForm()) {
             return;
         }
 
         $libelleValue = $this->app->request()->data->libelle ?? null;
         $libelle = is_string($libelleValue) ? trim($libelleValue) : '';
-        $categorie = ['id' => $id, 'libelle' => $libelle];
+        $categorie = ['id' => $validatedId, 'libelle' => $libelle];
 
         if ($libelle === '' || strlen($libelle) > 50) {
             $this->afficherFormulaire(true, $categorie, 'Le nom de la catégorie doit contenir de 1 à 50 caractères.');
@@ -196,7 +215,7 @@ class CategorieController
         }
 
         $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
-        $check->execute([$id]);
+        $check->execute([$validatedId]);
 
         if (!$check->fetch()) {
             $this->app->halt(404, 'Catégorie introuvable.');
@@ -205,7 +224,7 @@ class CategorieController
 
         try {
             $stmt = $this->db->prepare('UPDATE categorie SET libelle = ? WHERE id = ?');
-            $stmt->execute([$libelle, $id]);
+            $stmt->execute([$libelle, $validatedId]);
         } catch (PDOException $e) {
             $this->afficherFormulaire(true, $categorie, 'Ce nom de catégorie est déjà utilisé.');
             return;
@@ -214,14 +233,20 @@ class CategorieController
         $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=updated');
     }
 
-    public function pageDelete(int $id): void
+    public function pageDelete(string $id): void
     {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Catégorie introuvable.');
+            return;
+        }
+
         if (!$this->verifierJetonCsrfForm()) {
             return;
         }
 
         $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
-        $check->execute([$id]);
+        $check->execute([$validatedId]);
 
         if (!$check->fetch()) {
             $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=missing');
@@ -230,7 +255,7 @@ class CategorieController
 
         try {
             $stmt = $this->db->prepare('DELETE FROM categorie WHERE id = ?');
-            $stmt->execute([$id]);
+            $stmt->execute([$validatedId]);
         } catch (PDOException $e) {
             $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=used');
             return;

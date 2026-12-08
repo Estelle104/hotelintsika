@@ -143,7 +143,85 @@ class HomeController
 
     public function manager(): void
     {
-        $this->renderHome('accueil-gestionnaire');
+        $utilisateurId = (int) $this->session->get('utilisateur_id');
+        $roleId = (int) $this->session->get('utilisateur_role');
+
+        if ($utilisateurId <= 0 || !UserRole::isManagerOrAdmin($roleId)) {
+            $this->app->redirect('/login');
+            return;
+        }
+
+        $utc = new \DateTimeZone('UTC');
+        $debutJournee = (new \DateTimeImmutable('today'))->setTimezone($utc)->format('Y-m-d H:i:s');
+        $finJournee = (new \DateTimeImmutable('tomorrow'))->setTimezone($utc)->format('Y-m-d H:i:s');
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS commandes_aujourdhui,
+                    COALESCE(SUM(
+                        CASE WHEN COALESCE(s.libelle, '') = 'ANNULEE'
+                             THEN 0 ELSE c.montant_total END
+                    ), 0) AS ventes_aujourdhui
+             FROM commande c
+             LEFT JOIN statut s ON s.id = c.id_statut
+             WHERE c.supprime_le IS NULL
+               AND c.date_commande >= ?
+               AND c.date_commande < ?"
+        );
+        $stmt->execute([$debutJournee, $finJournee]);
+        $resume = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($resume)) {
+            throw new \RuntimeException('Impossible de lire les statistiques du tableau de bord.');
+        }
+
+        $stmt = $this->db->query(
+            "SELECT c.id, c.date_commande, c.montant_total,
+                    cl.nom AS nom_client, s.libelle AS statut
+             FROM commande c
+             INNER JOIN client cl ON cl.id = c.id_client
+             LEFT JOIN statut s ON s.id = c.id_statut
+             WHERE c.supprime_le IS NULL
+               AND COALESCE(s.libelle, '') NOT IN ('LIVREE', 'ANNULEE')
+             ORDER BY c.date_commande ASC
+             LIMIT 8"
+        );
+        if ($stmt === false) {
+            throw new \RuntimeException('Impossible de charger les commandes à traiter.');
+        }
+        $commandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($commandes as &$commande) {
+            $commande['statut_affiche'] = $this->libelleStatut($commande['statut'] ?? null);
+        }
+        unset($commande);
+
+        $stmt = $this->db->query(
+            'SELECT id, nom, disponible
+             FROM plat
+             WHERE supprime_le IS NULL
+             ORDER BY nom'
+        );
+        if ($stmt === false) {
+            throw new \RuntimeException('Impossible de charger la disponibilité des plats.');
+        }
+        $plats = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $platsDisponibles = 0;
+        foreach ($plats as $plat) {
+            if ((int) $plat['disponible'] === 1) {
+                $platsDisponibles++;
+            }
+        }
+
+        $this->app->render('accueil-gestionnaire', [
+            'baseUrl' => $this->config->baseUrl(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'csrfToken' => $this->obtenirJetonCsrf('catalogue_csrf_token'),
+            'nomGestionnaire' => (string) $this->session->get('utilisateur_nom'),
+            'commandesAujourdhui' => (int) $resume['commandes_aujourdhui'],
+            'ventesAujourdhui' => (int) $resume['ventes_aujourdhui'],
+            'nombrePlatsDisponibles' => $platsDisponibles,
+            'commandes' => $commandes,
+            'plats' => $plats,
+        ]);
     }
 
     public function administrator(): void
@@ -159,13 +237,13 @@ class HomeController
         ]);
     }
 
-    private function obtenirJetonCsrf(): string
+    private function obtenirJetonCsrf(string $key = 'commande_csrf_token'): string
     {
-        $token = $this->session->get('commande_csrf_token');
+        $token = $this->session->get($key);
 
         if (!is_string($token) || $token === '') {
             $token = bin2hex(random_bytes(32));
-            $this->session->set('commande_csrf_token', $token);
+            $this->session->set($key, $token);
         }
 
         return $token;
@@ -183,6 +261,7 @@ class HomeController
             'ANNULEE' => 'Annulée',
         ];
 
-        return $libelles[(string) $statut] ?? (string) $statut;
+        // return $libelles[(string) $statut] ?? (string) $statut;
+        return $libelles[$statut ?? ''] ?? (string) $statut;
     }
 }

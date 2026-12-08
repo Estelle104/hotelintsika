@@ -1,0 +1,2 @@
+-- INSERT INTO utilisateur (nom, email, mot_de_passe_hash, id_role) VALUES
+-- ('Admin', 'admintest@gmail.com', '$2y$12$KwJ4uaRhfW17pmgAF5E9Xe5UbZsGX5PLf/uT8XuH.IVNFmhDKN1A.', 4);

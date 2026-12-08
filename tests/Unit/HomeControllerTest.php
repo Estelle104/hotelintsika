@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Utils\Config;
 use App\Controller\HomeController;
+use App\Utils\UserRole;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -58,10 +59,56 @@ class HomeControllerTest extends TestCase
         (new HomeController($app, $this->createConfig(), $session, $db))->client();
     }
 
-    public function testManagerRendersManagerHome(): void
+    public function testManagerRendersDashboardWithDatabaseData(): void
     {
-        $controller = $this->controllerExpectingView('accueil-gestionnaire');
-        $controller->manager();
+        $db = $this->createClientDatabase();
+        $db->exec("INSERT INTO client (id, nom) VALUES (1, 'Client Test')");
+        $db->exec("INSERT INTO statut (id, libelle) VALUES (1, 'EN_ATTENTE'), (2, 'LIVREE'), (3, 'ANNULEE')");
+        $db->exec(
+            "INSERT INTO commande (id, id_client, date_commande, montant_total, id_statut)
+             VALUES
+                (1, 1, datetime('now'), 4000, 1),
+                (2, 1, datetime('now'), 5000, 2),
+                (3, 1, datetime('now'), 2000, 3)"
+        );
+        $db->exec(
+            "INSERT INTO plat (id, nom, disponible) VALUES
+                (1, 'Romazava', 1),
+                (2, 'Ravitoto', 0)"
+        );
+
+        $app = $this->createApp();
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'accueil-gestionnaire',
+                $this->callback(static function (array $data): bool {
+                    return $data['commandesAujourdhui'] === 3
+                        && $data['ventesAujourdhui'] === 9000
+                        && $data['nombrePlatsDisponibles'] === 1
+                        && count($data['commandes']) === 1
+                        && $data['commandes'][0]['statut_affiche'] === 'En attente'
+                        && count($data['plats']) === 2
+                        && $data['csrfToken'] !== '';
+                })
+            );
+        $session = new Session(['start_session' => false]);
+        $session->set('utilisateur_id', 10);
+        $session->set('utilisateur_role', UserRole::GESTIONNAIRE);
+
+        (new HomeController($app, $this->createConfig(), $session, $db))->manager();
+    }
+
+    public function testManagerDashboardRejectsNonManagerRole(): void
+    {
+        $app = $this->createApp();
+        $app->expects($this->once())->method('redirect')->with('/login');
+        $app->expects($this->never())->method('render');
+        $session = new Session(['start_session' => false]);
+        $session->set('utilisateur_id', 10);
+        $session->set('utilisateur_role', UserRole::CLIENT);
+
+        (new HomeController($app, $this->createConfig(), $session, $this->createClientDatabase()))->manager();
     }
 
     public function testAdministratorRendersAdministratorHome(): void
