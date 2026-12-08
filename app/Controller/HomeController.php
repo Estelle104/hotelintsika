@@ -226,7 +226,70 @@ class HomeController
 
     public function administrator(): void
     {
-        $this->renderHome('accueil-administrateur');
+        $utilisateurId = (int) $this->session->get('utilisateur_id');
+        if (
+            $utilisateurId <= 0
+            || (int) $this->session->get('utilisateur_role') !== UserRole::ADMINISTRATEUR
+        ) {
+            $this->app->redirect('/login');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT nom
+             FROM utilisateur
+             WHERE id = ? AND id_role = ? AND actif = 1'
+        );
+        $stmt->execute([$utilisateurId, UserRole::ADMINISTRATEUR]);
+        $nomAdministrateur = $stmt->fetchColumn();
+        if (!is_string($nomAdministrateur)) {
+            $this->app->halt(403, 'Accès interdit : compte administrateur inactif ou introuvable.');
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) AS nombre_comptes,
+                    COALESCE(SUM(CASE WHEN actif = 1 THEN 1 ELSE 0 END), 0) AS comptes_actifs,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_visiteurs,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_clients,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_gestionnaires,
+                    COALESCE(SUM(CASE WHEN id_role = ? THEN 1 ELSE 0 END), 0) AS nombre_administrateurs
+             FROM utilisateur'
+        );
+        $stmt->execute([
+            UserRole::VISITEUR,
+            UserRole::CLIENT,
+            UserRole::GESTIONNAIRE,
+            UserRole::ADMINISTRATEUR,
+        ]);
+        $statistiques = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($statistiques)) {
+            throw new \RuntimeException('Impossible de charger les statistiques des comptes.');
+        }
+
+        $stmt = $this->db->query(
+            'SELECT u.id, u.nom, u.email, u.actif, u.cree_le, r.libelle AS role
+             FROM utilisateur u
+             INNER JOIN roles r ON r.id = u.id_role
+             ORDER BY u.cree_le DESC, u.id DESC
+             LIMIT 10'
+        );
+        if ($stmt === false) {
+            throw new \RuntimeException('Impossible de charger les comptes récents.');
+        }
+
+        $this->app->render('accueil-administrateur', [
+            'baseUrl' => $this->config->baseUrl(),
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'nomAdministrateur' => $nomAdministrateur,
+            'nombreComptes' => (int) $statistiques['nombre_comptes'],
+            'comptesActifs' => (int) $statistiques['comptes_actifs'],
+            'nombreVisiteurs' => (int) $statistiques['nombre_visiteurs'],
+            'nombreClients' => (int) $statistiques['nombre_clients'],
+            'nombreGestionnaires' => (int) $statistiques['nombre_gestionnaires'],
+            'nombreAdministrateurs' => (int) $statistiques['nombre_administrateurs'],
+            'comptes' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+        ]);
     }
 
     private function renderHome(string $view): void
