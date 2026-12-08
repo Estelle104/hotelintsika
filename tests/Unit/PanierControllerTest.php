@@ -79,7 +79,7 @@ class PanierControllerTest extends TestCase
         $_SERVER['HTTP_X_CSRF_TOKEN'] = 'valid-token';
 
         try {
-            (new PanierController($app, $db, $session))->modifier(9);
+            (new PanierController($app, $db, $session))->modifier('9');
         } finally {
             if ($previousToken === null) {
                 unset($_SERVER['HTTP_X_CSRF_TOKEN']);

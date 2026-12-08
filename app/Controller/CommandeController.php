@@ -213,8 +213,14 @@ class CommandeController
         ]);
     }
 
-    public function pageShow(int $id): void
+    public function pageShow(string $id): void
     {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if ($id === false || $id <= 0) {
+            $this->app->halt(400, 'Identifiant de commande invalide.');
+            return;
+        }
+
         $utilisateurId = (int) $this->session->get('utilisateur_id');
         $estGestionnaire = $this->estGestionnaire();
 
@@ -585,8 +591,17 @@ class CommandeController
      * GET /commandes/@id
      * Affiche une commande et ses lignes.
      */
-    public function show(int $id): void
+    public function show(string $id): void
     {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if ($id === false || $id <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant de commande invalide.'
+            ], 400);
+            return;
+        }
+
         $utilisateurId = $this->utilisateurConnecte();
 
         if ($utilisateurId === null) {
@@ -667,8 +682,17 @@ class CommandeController
      * PUT /commandes/@id/statut
      * Modifie le statut d'une commande.
      */
-    public function changerStatut(int $id): void
+    public function changerStatut(string $id): void
     {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if ($id === false || $id <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant de commande invalide.'
+            ], 400);
+            return;
+        }
+
         $utilisateurId = $this->utilisateurConnecte();
 
         if ($utilisateurId === null) {
@@ -758,8 +782,17 @@ class CommandeController
      * GET /commandes/@id/historique
      * Consulte l'historique des statuts.
      */
-    public function historique(int $id): void
+    public function historique(string $id): void
     {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if ($id === false || $id <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant de commande invalide.'
+            ], 400);
+            return;
+        }
+
         $utilisateurId = $this->utilisateurConnecte();
 
         if ($utilisateurId === null) {

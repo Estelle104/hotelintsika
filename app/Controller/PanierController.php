@@ -301,8 +301,17 @@ class PanierController
      * PUT /panier/lignes/@idPlat
      * Modifie la quantité d'un plat.
      */
-    public function modifier(int $idPlat): void
+    public function modifier(string $idPlat): void
     {
+        $idPlat = filter_var($idPlat, FILTER_VALIDATE_INT);
+        if ($idPlat === false || $idPlat <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant du plat invalide.'
+            ], 400);
+            return;
+        }
+
         $clientId = $this->getClientId();
 
         if ($clientId === null) {
@@ -375,8 +384,17 @@ class PanierController
      * DELETE /panier/lignes/@idPlat
      * Retire un plat du panier.
      */
-    public function retirer(int $idPlat): void
+    public function retirer(string $idPlat): void
     {
+        $idPlat = filter_var($idPlat, FILTER_VALIDATE_INT);
+        if ($idPlat === false || $idPlat <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant du plat invalide.'
+            ], 400);
+            return;
+        }
+
         $clientId = $this->getClientId();
 
         if ($clientId === null) {
