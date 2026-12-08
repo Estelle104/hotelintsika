@@ -10,6 +10,7 @@
 
 use App\Controller\HomeController;
 use App\Controller\AuthController;
+use App\Controller\ClientController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
@@ -50,6 +51,11 @@ $router->group('', function (Router $router) use ($app) {
             });
         }, [new RoleMiddleware($app, [1, 2, 3])]);
 
+        // Gestion des clients
+        $router->get('/clients', [ClientController::class, 'index']);
+        $router->get('/clients/@id:[0-9]+', [ClientController::class, 'show']);
+        $router->post('/clients', [ClientController::class, 'store']);
+        $router->put('/clients/@id:[0-9]+', [ClientController::class, 'update']);
+        $router->delete('/clients/@id:[0-9]+', [ClientController::class, 'delete']);
     }, [AuthMiddleware::class]);
-
 }, [SecurityHeadersMiddleware::class]);
