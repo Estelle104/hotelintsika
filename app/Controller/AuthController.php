@@ -129,6 +129,7 @@ class AuthController
             // Redirection vers la connexion
             $this->app->redirect('/login');
         } catch (PDOException $e) {
+            error_log('Inscription échouée : ' . $e->getMessage());
             $this->app->render('auth/inscription', [
                 'erreur' => 'Une erreur est survenue lors de l inscription.'
             ]);

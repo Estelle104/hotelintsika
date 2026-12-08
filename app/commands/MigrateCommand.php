@@ -47,7 +47,7 @@ class MigrateCommand extends AbstractBaseCommand
 
         try {
             $appConfig = $this->loadAppConfig($projectRoot);
-            $db = DatabaseFactory::create($appConfig);
+            $db = DatabaseFactory::create($appConfig, $projectRoot);
         } catch (\Throwable $e) {
             $io->error($e->getMessage(), true);
             return;

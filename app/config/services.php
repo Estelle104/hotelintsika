@@ -56,7 +56,7 @@ if (class_exists($debugger)) {
 // ---------------------------------------------------------------------------
 $db = null;
 if (DatabaseFactory::isEnabled($config)) {
-    $db = DatabaseFactory::create($config);
+    $db = DatabaseFactory::create($config, $projectRoot);
     // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
     $app->map('db', function () use ($db) {
         return $db;
