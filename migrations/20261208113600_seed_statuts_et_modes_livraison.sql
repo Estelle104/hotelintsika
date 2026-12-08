@@ -1,0 +1,39 @@
+INSERT INTO statut (libelle)
+SELECT 'EN_ATTENTE'
+WHERE NOT EXISTS (SELECT 1 FROM statut WHERE libelle = 'EN_ATTENTE');
+
+INSERT INTO statut (libelle)
+SELECT 'CONFIRMEE'
+WHERE NOT EXISTS (SELECT 1 FROM statut WHERE libelle = 'CONFIRMEE');
+
+INSERT INTO statut (libelle)
+SELECT 'EN_PREPARATION'
+WHERE NOT EXISTS (SELECT 1 FROM statut WHERE libelle = 'EN_PREPARATION');
+
+INSERT INTO statut (libelle)
+SELECT 'PRETE'
+WHERE NOT EXISTS (SELECT 1 FROM statut WHERE libelle = 'PRETE');
+
+INSERT INTO statut (libelle)
+SELECT 'EN_LIVRAISON'
+WHERE NOT EXISTS (SELECT 1 FROM statut WHERE libelle = 'EN_LIVRAISON');
+
+INSERT INTO statut (libelle)
+SELECT 'LIVREE'
+WHERE NOT EXISTS (SELECT 1 FROM statut WHERE libelle = 'LIVREE');
+
+INSERT INTO statut (libelle)
+SELECT 'ANNULEE'
+WHERE NOT EXISTS (SELECT 1 FROM statut WHERE libelle = 'ANNULEE');
+
+INSERT INTO mode_livraison (libelle)
+SELECT 'SUR_PLACE'
+WHERE NOT EXISTS (SELECT 1 FROM mode_livraison WHERE libelle = 'SUR_PLACE');
+
+INSERT INTO mode_livraison (libelle)
+SELECT 'A_EMPORTER'
+WHERE NOT EXISTS (SELECT 1 FROM mode_livraison WHERE libelle = 'A_EMPORTER');
+
+INSERT INTO mode_livraison (libelle)
+SELECT 'LIVRAISON'
+WHERE NOT EXISTS (SELECT 1 FROM mode_livraison WHERE libelle = 'LIVRAISON');

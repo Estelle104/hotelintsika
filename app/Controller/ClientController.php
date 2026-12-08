@@ -9,6 +9,7 @@ use flight\database\SimplePdo;
 use flight\Session;
 use PDO;
 use PDOException;
+use App\Utils\UserRole;
 
 class ClientController
 {
@@ -44,7 +45,7 @@ class ClientController
             return false;
         }
 
-        if (!in_array((int) $role, [1, 2], true)) {
+        if (!UserRole::isManagerOrAdmin((int) $role)) {
             $this->app->json([
                 'success' => false,
                 'message' => 'Accès interdit.'

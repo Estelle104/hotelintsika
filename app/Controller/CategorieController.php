@@ -8,6 +8,7 @@ use flight\Engine;
 use flight\database\SimplePdo;
 use flight\Session;
 use PDO;
+use App\Utils\UserRole;
 use PDOException;
 
 class CategorieController
@@ -33,7 +34,7 @@ class CategorieController
             return false;
         }
 
-        if (!in_array((int) $role, [1, 2], true)) {
+        if (!UserRole::isManagerOrAdmin((int) $role)) {
             $this->app->json(['success' => false, 'message' => 'Accès interdit.'], 403);
             return false;
         }
