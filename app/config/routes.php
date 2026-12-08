@@ -11,22 +11,45 @@
 use App\Controller\HomeController;
 use App\Controller\AuthController;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
 use flight\net\Router;
 
-$router->group('', function (Router $router) {
+$router->group('', function (Router $router) use ($app) {
 
     // Page d'accueil
     $router->get('/', [HomeController::class, 'index']);
 
-    // Authentification
+    // Authentification et inscription
     $router->get('/login', [AuthController::class, 'showLogin']);
     $router->post('/login', [AuthController::class, 'login']);
-
-    // Inscription
     $router->get('/inscription', [AuthController::class, 'showInscription']);
     $router->post('/inscription', [AuthController::class, 'inscription']);
 
-    // Déconnexion
-    $router->post('/logout', [AuthController::class, 'logout']);
+    // Connexion obligatoire
+    $router->group('', function (Router $router) use ($app) {
+
+        $router->post('/logout', [AuthController::class, 'logout']);
+
+        // Rôles : 1 = Client, 2 = Gestionnaire, 3 = Administrateur
+        $router->group('/admin', function (Router $router) {
+            $router->get('', function () {
+                echo "Espace administrateur";
+            });
+        }, [new RoleMiddleware($app, [3])]);
+
+        $router->group('/gestionnaire', function (Router $router) {
+            $router->get('', function () {
+                echo "Espace gestionnaire";
+            });
+        }, [new RoleMiddleware($app, [2, 3])]);
+
+        $router->group('/utilisateur', function (Router $router) {
+            $router->get('', function () {
+                echo "Espace utilisateur";
+            });
+        }, [new RoleMiddleware($app, [1, 2, 3])]);
+
+    }, [AuthMiddleware::class]);
 
 }, [SecurityHeadersMiddleware::class]);
