@@ -20,7 +20,6 @@ use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
 use flight\Engine;
 use flight\Session;
-use Tracy\Debugger;
 
 // Runway loads config.php then services.php for config:get/set. No Engine yet.
 if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
@@ -35,16 +34,21 @@ if (!is_dir($logDir)) {
     mkdir($logDir, 0775, true);
 }
 
-if ($config->isDebug()) {
-    Debugger::enable(Debugger::Development);
-} else {
-    Debugger::enable(Debugger::Production);
-}
-Debugger::$logDirectory = $logDir;
-Debugger::$strictMode = true;
+// Tracy is optional; use a dynamic class name so static analysis does not
+// require its package when it is not installed.
+$debugger = 'Tracy\\Debugger';
+if (class_exists($debugger)) {
+    if ($config->isDebug()) {
+        $debugger::enable($debugger::Development);
+    } else {
+        $debugger::enable($debugger::Production);
+    }
+    $debugger::$logDirectory = $logDir;
+    $debugger::$strictMode = true;
 
-if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
-    new TracyExtensionLoader($app);
+    if ($debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExtensionLoader::class)) {
+        new TracyExtensionLoader($app);
+    }
 }
 
 // ---------------------------------------------------------------------------
