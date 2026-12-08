@@ -41,6 +41,29 @@ class CategorieController
         return true;
     }
 
+    public function pageIndex(): void
+    {
+        $this->app->render('gestionnaire/categories/index', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+        ]);
+    }
+
+    public function pageCreate(): void
+    {
+        $this->app->render('gestionnaire/categories/form', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'isEdit' => false,
+        ]);
+    }
+
+    public function pageEdit(): void
+    {
+        $this->app->render('gestionnaire/categories/form', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'isEdit' => true,
+        ]);
+    }
+
     // GET /categories
     public function index(): void
     {

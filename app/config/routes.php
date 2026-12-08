@@ -51,14 +51,23 @@ $router->group('', function (Router $router) use ($app, $session) {
         ]);
 
         $router->group('/gestionnaire', function (Router $router) {
-            $router->get('', function () {
-                echo "Espace gestionnaire";
-            });
+            $router->get('', [HomeController::class, 'manager']);
         }, [
             static function (array $params = []) use ($app, $session): void {
                 (new RoleMiddleware($app, $session, [2, 3]))->before($params);
             },
         ]);
+
+        // Vues HTML du gestionnaire. Ces routes restent explicites pour le moment.
+        $managerPageMiddleware = static function (array $params = []) use ($app, $session): void {
+            (new RoleMiddleware($app, $session, [2, 3]))->before($params);
+        };
+        $router->get('/gestionnaire/plats', [PlatController::class, 'pageIndex'])->addMiddleware($managerPageMiddleware);
+        $router->get('/gestionnaire/plats/nouveau', [PlatController::class, 'pageCreate'])->addMiddleware($managerPageMiddleware);
+        $router->get('/gestionnaire/plats/modifier', [PlatController::class, 'pageEdit'])->addMiddleware($managerPageMiddleware);
+        $router->get('/gestionnaire/categories', [CategorieController::class, 'pageIndex'])->addMiddleware($managerPageMiddleware);
+        $router->get('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageCreate'])->addMiddleware($managerPageMiddleware);
+        $router->get('/gestionnaire/categories/modifier', [CategorieController::class, 'pageEdit'])->addMiddleware($managerPageMiddleware);
 
         $router->group('/utilisateur', function (Router $router) {
             $router->get('', function () {

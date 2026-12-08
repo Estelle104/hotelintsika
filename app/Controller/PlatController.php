@@ -42,6 +42,29 @@ class PlatController
         return true;
     }
 
+    public function pageIndex(): void
+    {
+        $this->app->render('gestionnaire/plats/index', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+        ]);
+    }
+
+    public function pageCreate(): void
+    {
+        $this->app->render('gestionnaire/plats/form', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'isEdit' => false,
+        ]);
+    }
+
+    public function pageEdit(): void
+    {
+        $this->app->render('gestionnaire/plats/form', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'isEdit' => true,
+        ]);
+    }
+
     /**
      * Enregistre une photo et retourne son chemin public.
      * Champ attendu : photo
