@@ -6,6 +6,7 @@ namespace App\Controller;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use PDO;
 use PDOException;
 use App\Utils\UserRole;
 
@@ -14,11 +15,6 @@ class AuthController
     private Engine $app;
     private SimplePdo $db;
     private Session $session;
-
-    // Identifiants des rôles
-    private const ROLE_ADMIN = 4;
-    private const ROLE_GESTIONNAIRE = 3;
-    private const ROLE_UTILISATEUR = 2;
 
     public function __construct(
         Engine $app,
@@ -50,6 +46,11 @@ class AuthController
      */
     public function showInscription(): void
     {
+        if ($this->session->get('utilisateur_id')) {
+            $this->home();
+            return;
+        }
+
         $this->app->render('auth/inscription', [
             'erreur' => null
         ]);
@@ -61,6 +62,11 @@ class AuthController
      */
     public function inscription(): void
     {
+        if ($this->session->get('utilisateur_id')) {
+            $this->home();
+            return;
+        }
+
         $data = $this->app->request()->data->getData();
 
         $nom = trim($data['nom'] ?? '');
@@ -109,10 +115,9 @@ class AuthController
                 return;
             }
 
-            // Hacher le mot de passe
             $hash = password_hash($mdp, PASSWORD_DEFAULT);
+            $this->db->beginTransaction();
 
-            // Insérer le nouvel utilisateur
             $stmt = $this->db->prepare(
                 'INSERT INTO utilisateur
                 (nom, email, mot_de_passe_hash, id_role)
@@ -126,10 +131,20 @@ class AuthController
                 UserRole::CLIENT
             ]);
 
-            // Redirection vers la connexion
+            $idUtilisateur = (int) $this->db->lastInsertId();
+            $stmt = $this->db->prepare(
+                'INSERT INTO client (id_utilisateur, nom, email)
+                 VALUES (?, ?, ?)'
+            );
+            $stmt->execute([$idUtilisateur, $nomComplet, $email]);
+
+            $this->db->commit();
             $this->app->redirect('/login');
         } catch (PDOException $e) {
-            error_log('Inscription échouée : ' . $e->getMessage());
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
             $this->app->render('auth/inscription', [
                 'erreur' => 'Une erreur est survenue lors de l inscription.'
             ]);
@@ -184,6 +199,22 @@ class AuthController
             return;
         }
 
+        if ((int) $utilisateur['id_role'] === UserRole::CLIENT) {
+            try {
+                if (!$this->assurerProfilClient($utilisateur)) {
+                    $this->app->render('auth/login', [
+                        'erreur' => 'Votre profil client est désactivé. Contactez l’établissement.'
+                    ]);
+                    return;
+                }
+            } catch (PDOException $e) {
+                $this->app->render('auth/login', [
+                    'erreur' => 'Impossible de préparer votre profil client. Réessayez plus tard.'
+                ]);
+                return;
+            }
+        }
+
         // Régénérer la session
         $this->session->regenerate();
 
@@ -196,6 +227,35 @@ class AuthController
 
         // Redirection selon le rôle
         $this->home();
+    }
+
+    /**
+     * Les anciens comptes clients peuvent ne pas encore avoir de profil client.
+     *
+     * @param array<string, mixed> $utilisateur
+     */
+    private function assurerProfilClient(array $utilisateur): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, supprime_le FROM client WHERE id_utilisateur = ?'
+        );
+        $stmt->execute([(int) $utilisateur['id']]);
+        $profil = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($profil) {
+            return $profil['supprime_le'] === null;
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO client (id_utilisateur, nom, email) VALUES (?, ?, ?)'
+        );
+        $stmt->execute([
+            (int) $utilisateur['id'],
+            (string) $utilisateur['nom'],
+            (string) $utilisateur['email'],
+        ]);
+
+        return true;
     }
 
     /**
@@ -218,21 +278,51 @@ class AuthController
                 break;
 
             case UserRole::CLIENT:
-                $this->app->redirect('/utilisateur');
+                $this->app->redirect('/accueil/client');
                 break;
 
             case UserRole::ADMINISTRATEUR:
-                $this->app->redirect('/admin');
+                $this->app->redirect('/accueil/administrateur');
                 break;
 
             case UserRole::GESTIONNAIRE:
-                $this->app->redirect('/gestionnaire');
+                $this->app->redirect('/accueil/gestionnaire');
                 break;
 
             default:
-                $this->logout();
+                $this->terminerSession();
+                $this->app->redirect('/login');
                 break;
         }
+    }
+
+    private function verifierJetonCsrfDeconnexion(): bool
+    {
+        $submittedToken = $this->app->request()->data->csrf_token ?? null;
+
+        if (!is_string($submittedToken) || $submittedToken === '') {
+            return false;
+        }
+
+        foreach (['auth_csrf_token', 'catalogue_csrf_token', 'commande_csrf_token'] as $key) {
+            $expectedToken = $this->session->get($key);
+
+            if (
+                is_string($expectedToken)
+                && $expectedToken !== ''
+                && hash_equals($expectedToken, $submittedToken)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function terminerSession(): void
+    {
+        $this->session->clear();
+        $this->session->commit();
     }
 
     /**
@@ -241,16 +331,12 @@ class AuthController
      */
     public function logout(): void
     {
-        $this->session->clear();
-        $this->session->commit();
+        if (!$this->verifierJetonCsrfDeconnexion()) {
+            $this->app->halt(403, 'Jeton CSRF invalide.');
+            return;
+        }
 
+        $this->terminerSession();
         $this->app->redirect('/login');
-    }
-
-    private function renderHome(string $view): void
-    {
-        $this->app->render($view, [
-            'baseUrl' => $this->app->get('flight.base_url'),
-        ]);
     }
 }
