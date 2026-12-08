@@ -16,6 +16,10 @@ use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
+    $router->get('/accueil/visiteur', [HomeController::class, 'index']);
+    $router->get('/accueil/client', [HomeController::class, 'client']);
+    $router->get('/accueil/gestionnaire', [HomeController::class, 'manager']);
+    $router->get('/accueil/administrateur', [HomeController::class, 'administrator']);
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {

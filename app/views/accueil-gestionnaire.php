@@ -1,3 +1,4 @@
+<?php $baseUrl = htmlspecialchars($baseUrl ?? '/', ENT_QUOTES, 'UTF-8'); ?>
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -9,12 +10,12 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>style.css">
 </head>
 
 <body>
     <div class="appli">
-        <aside class="lateral"><a class="logo" href="#">HOTELINTSIKA</a>
+        <aside class="lateral"><a class="logo" href="<?= $baseUrl ?>accueil/gestionnaire">HOTELINTSIKA</a>
             <nav aria-label="Gestion" style="display:block">
                 <a href="#" aria-current="page">Tableau de bord</a><a href="#commandes">Commandes</a><a href="#">Plats
                     et prix</a><a href="#stocks">Stocks</a><a href="#">Ventes</a><a href="#">Dépenses</a><a href="#">Se
