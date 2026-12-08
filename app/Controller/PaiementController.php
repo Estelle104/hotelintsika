@@ -284,15 +284,25 @@ class PaiementController
             }
 
             if ($idCaisse !== null) {
-                $caisseStmt = $this->db->prepare('SELECT id FROM caisse WHERE id = ?');
+                $caisseStmt = $this->db->prepare('SELECT montant FROM caisse WHERE id = ?');
                 $caisseStmt->execute([$idCaisse]);
+                $caisse = $caisseStmt->fetch(PDO::FETCH_ASSOC);
 
-                if (!$caisseStmt->fetch()) {
+                if (!$caisse) {
                     $this->db->rollBack();
                     $this->app->json([
                         'success' => false,
                         'message' => 'Caisse introuvable.'
                     ], 404);
+                    return;
+                }
+
+                if ($montant > PHP_INT_MAX - (int) $caisse['montant']) {
+                    $this->db->rollBack();
+                    $this->app->json([
+                        'success' => false,
+                        'message' => 'Le paiement dépasse la capacité de calcul du solde de caisse.'
+                    ], 409);
                     return;
                 }
             }

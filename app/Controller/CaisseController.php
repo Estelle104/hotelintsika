@@ -63,7 +63,17 @@ class CaisseController
         $soldeTotal = 0;
 
         foreach ($caisses as $caisse) {
-            $soldeTotal += (int) $caisse['montant'];
+            $montant = (int) $caisse['montant'];
+
+            if ($montant > PHP_INT_MAX - $soldeTotal) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Le solde total dépasse la capacité de calcul.'
+                ], 500);
+                return;
+            }
+
+            $soldeTotal += $montant;
         }
 
         $this->app->json([
