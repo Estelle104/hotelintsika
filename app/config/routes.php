@@ -15,6 +15,8 @@ use App\Controller\ClientController;
 use App\Controller\CategorieController;
 use App\Controller\PlatController;
 use App\Controller\CommandeController;
+use App\Controller\CaisseController;
+use App\Controller\PaiementController;
 use App\Controller\PanierController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
@@ -147,5 +149,23 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->put('/commandes/@id:[0-9]+/statut', [CommandeController::class, 'changerStatut']);
 
         $router->get('/commandes/@id:[0-9]+/historique', [CommandeController::class, 'historique']);
+
+        // =====================================
+        // PAIEMENTS
+        // =====================================
+
+        $router->get('/paiements', [PaiementController::class, 'index']);
+        $router->get('/paiements/@id:[0-9]+', [PaiementController::class, 'show']);
+        $router->post('/paiements', [PaiementController::class, 'store']);
+
+        // =====================================
+        // CAISSES ET MOUVEMENTS
+        // =====================================
+
+        $router->get('/caisses', [CaisseController::class, 'index']);
+        $router->post('/caisses', [CaisseController::class, 'store']);
+        $router->get('/caisses/@id:[0-9]+/mouvements', [CaisseController::class, 'mouvements']);
+        $router->post('/caisses/@id:[0-9]+/mouvements', [CaisseController::class, 'enregistrerMouvement']);
+        $router->get('/caisses/@id:[0-9]+', [CaisseController::class, 'show']);
     }, [AuthMiddleware::class]);
 }, [SecurityHeadersMiddleware::class]);

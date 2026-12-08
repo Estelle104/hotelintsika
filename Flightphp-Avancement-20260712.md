@@ -115,7 +115,7 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 - [x] Fichier `schema.sql` écrit
 - [x] Fichier `seed.sql` avec des données de démonstration
 - [x] Base SQLite créée à partir des scripts
-- [ ] Connexion PDO fonctionnelle
+- [x] Connexion PDO fonctionnelle
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
@@ -149,8 +149,8 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 |---|---|---|---|
 | Inscription | [ ] | 08-12-2026 | ETU004219 + ETU004185 |
 | Connexion avec mot de passe haché | [ ] | 08-12-2026 | ETU004219 + ETU004185 |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
+| Déconnexion | [x] | 08-12-2026 | ETU004185 + ETU004219 |
+| Protection des pages selon le rôle | [x] | 08-12-2026 |  ETU004185 + ETU004219  |
 | Contrôle des droits sur chaque route | [ ] | … | … |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
@@ -172,7 +172,7 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` expliquant comment installer et lancer le projet
 - [ ] Base SQLite créée par script
 - [ ] Liste des clients affichée depuis la base
