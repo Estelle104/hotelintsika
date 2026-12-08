@@ -5,22 +5,26 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use flight\Engine;
+use flight\Session;
 
 class AuthMiddleware
 {
     private Engine $app;
+    private Session $session;
 
-    public function __construct(Engine $app)
+    public function __construct(Engine $app, Session $session)
     {
         $this->app = $app;
+        $this->session = $session;
     }
 
+    /**
+     * @param array<string,mixed> $params
+     */
     public function before(array $params): void
     {
-        $session = $this->app->session();
-
         // Vérifier si l'utilisateur est connecté
-        if (!$session->get('utilisateur_id')) {
+        if (!$this->session->get('utilisateur_id')) {
             $this->app->redirect('/login');
             exit;
         }

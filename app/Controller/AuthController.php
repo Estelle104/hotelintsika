@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 
 namespace App\Controller;
 
@@ -238,5 +239,12 @@ class AuthController
         $this->session->commit();
 
         $this->app->redirect('/login');
+    }
+
+    private function renderHome(string $view): void
+    {
+        $this->app->render($view, [
+            'baseUrl' => $this->config->baseUrl(),
+        ]);
     }
 }
