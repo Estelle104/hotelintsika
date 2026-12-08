@@ -1,4 +1,5 @@
 <?php $baseUrl = $baseUrl ?? '/'; ?>
+<?php $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8'); ?>
 <aside class="lateral">
     <a class="logo" href="<?= $baseUrl ?>accueil/gestionnaire">HOTELINTSIKA</a>
     <nav aria-label="Gestion" class="navigation-gestion">
@@ -9,6 +10,9 @@
         <a href="<?= $baseUrl ?>gestionnaire/stocks"<?= ($activePage ?? '') === 'stocks' ? ' aria-current="page"' : '' ?>>Stocks</a>
         <a href="<?= $baseUrl ?>gestionnaire/ventes"<?= ($activePage ?? '') === 'ventes' ? ' aria-current="page"' : '' ?>>Ventes</a>
         <a href="<?= $baseUrl ?>gestionnaire/depenses"<?= ($activePage ?? '') === 'depenses' ? ' aria-current="page"' : '' ?>>Dépenses</a>
-        <a href="<?= $baseUrl ?>logout">Se déconnecter</a>
+        <form action="<?= $baseUrl ?>logout" method="post" class="form-deconnexion">
+            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+            <button type="submit">Se déconnecter</button>
+        </form>
     </nav>
 </aside>

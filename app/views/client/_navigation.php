@@ -1,5 +1,6 @@
 <?php
 $baseUrl = $baseUrl ?? '/';
+$csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 <header class="top">
     <div class="wrap">
@@ -9,5 +10,9 @@ $baseUrl = $baseUrl ?? '/';
             <a href="<?= $baseUrl ?>client/panier"<?= ($activePage ?? '') === 'panier' ? ' aria-current="page"' : '' ?>>Mon panier</a>
             <a href="<?= $baseUrl ?>client/commandes"<?= ($activePage ?? '') === 'commandes' ? ' aria-current="page"' : '' ?>>Mes commandes</a>
         </nav>
+        <form action="<?= $baseUrl ?>logout" method="post" class="form-deconnexion-client">
+            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+            <button class="btn sec" type="submit">Se déconnecter</button>
+        </form>
     </div>
 </header>

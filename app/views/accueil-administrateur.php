@@ -1,4 +1,7 @@
-<?php $baseUrl = htmlspecialchars($baseUrl ?? '/', ENT_QUOTES, 'UTF-8'); ?>
+<?php
+$baseUrl = htmlspecialchars($baseUrl ?? '/', ENT_QUOTES, 'UTF-8');
+$csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
+?>
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -18,7 +21,11 @@
         <aside class="lateral"><a class="logo" href="<?= $baseUrl ?>accueil/administrateur">HOTELINTSIKA</a>
             <nav aria-label="Administration" style="display:block">
                 <a href="#" aria-current="page">Vue d'ensemble</a><a href="#comptes">Comptes</a><a href="#roles">Rôles
-                    et permissions</a><a href="#parametres">Paramètres</a><a href="#">Se déconnecter</a>
+                    et permissions</a><a href="#parametres">Paramètres</a>
+                <form action="<?= $baseUrl ?>logout" method="post" class="form-deconnexion">
+                    <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                    <button type="submit">Se déconnecter</button>
+                </form>
             </nav>
         </aside>
         <main class="principal">

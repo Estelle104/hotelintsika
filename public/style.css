@@ -20,6 +20,7 @@ nav a[aria-current],nav a:hover{background:var(--fond);color:var(--encre)}
 .hero{padding:48px 0 32px}
 .hero h1{font-size:clamp(2rem,5vw,3.2rem);max-width:15ch;color:var(--vert)}
 .hero p{max-width:55ch;color:var(--gris);margin:14px 0 22px;font-size:1.1rem}
+.entete-section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 section{padding:26px 0}
 h2{font-size:1.5rem;margin-bottom:14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
@@ -53,6 +54,9 @@ input,select{width:100%;padding:10px;border:1px solid var(--trait);border-radius
 .lateral a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;color:#d4e5db;font-weight:600}
 .lateral a[aria-current],.lateral a:hover{background:rgba(255,255,255,.14);color:#fff}
 .navigation-gestion{display:block}
+.form-deconnexion{margin:0}
+.form-deconnexion button{display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#d4e5db;text-align:left;font:inherit;font-weight:600;cursor:pointer}
+.form-deconnexion button:hover{background:rgba(255,255,255,.14);color:#fff}
 .principal{padding:26px 28px}
 .principal>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
 .principal h1{font-size:1.7rem}
