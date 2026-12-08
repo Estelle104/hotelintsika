@@ -50,7 +50,7 @@ $activePage = 'menu';
                             <form action="<?= $baseUrl ?>panier/lignes" method="post"
                                 data-api-method="POST"
                                 data-api-url="<?= $baseUrl ?>panier/lignes"
-                                data-success-url="<?= $baseUrl ?>client/panier?status=added">
+                                data-success-message="Plat ajouté au panier. Vous pouvez continuer à parcourir le menu.">
                                 <input type="hidden" name="id_plat" value="<?= (int) $plat['id'] ?>">
                                 <input type="hidden" name="quantite" value="1">
                                 <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">

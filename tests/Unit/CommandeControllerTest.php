@@ -104,6 +104,108 @@ class CommandeControllerTest extends TestCase
         (new CommandeController($managerApp, $db, $managerSession))->pageManagerIndex();
     }
 
+    public function testClientCanCreateOrderFromCart(): void
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec('CREATE TABLE client (id INTEGER PRIMARY KEY, id_utilisateur INTEGER, supprime_le TEXT)');
+        $db->exec('CREATE TABLE statut (id INTEGER PRIMARY KEY AUTOINCREMENT, libelle TEXT)');
+        $db->exec('CREATE TABLE mode_livraison (id INTEGER PRIMARY KEY AUTOINCREMENT, libelle TEXT)');
+        $db->exec(
+            'CREATE TABLE plat (
+                id INTEGER PRIMARY KEY,
+                nom TEXT,
+                prix INTEGER,
+                disponible INTEGER,
+                supprime_le TEXT
+            )'
+        );
+        $db->exec('CREATE TABLE panier (id_client INTEGER PRIMARY KEY)');
+        $db->exec(
+            'CREATE TABLE panier_ligne (
+                id_client INTEGER,
+                id_plat INTEGER,
+                quantite INTEGER
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE commande (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_client INTEGER,
+                cree_par INTEGER,
+                mode_livraison INTEGER,
+                adresse_livraison TEXT,
+                id_statut INTEGER,
+                montant_total INTEGER,
+                date_commande TEXT DEFAULT CURRENT_TIMESTAMP,
+                supprime_le TEXT
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE commande_ligne (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_commande INTEGER,
+                id_plat INTEGER,
+                quantite INTEGER,
+                prix_unitaire INTEGER
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE histo_commande (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_commande INTEGER,
+                id_statut INTEGER,
+                daty TEXT DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+        $db->exec("INSERT INTO client (id, id_utilisateur) VALUES (4, 12)");
+        $db->exec("INSERT INTO plat (id, nom, prix, disponible) VALUES (9, 'Plat test', 2500, 1)");
+        $db->exec('INSERT INTO panier (id_client) VALUES (4)');
+        $db->exec('INSERT INTO panier_ligne (id_client, id_plat, quantite) VALUES (4, 9, 2)');
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'json'])
+            ->getMock();
+        $app->method('request')->willReturn((object) [
+            'data' => (object) [
+                'mode_livraison' => 'A_EMPORTER',
+                'adresse_livraison' => '',
+            ],
+        ]);
+        $app->expects($this->once())
+            ->method('json')
+            ->with(
+                $this->callback(static function (array $payload): bool {
+                    return $payload['success'] === true
+                        && $payload['montant_total'] === 5000
+                        && (int) $payload['id_commande'] > 0;
+                }),
+                201
+            );
+
+        $session = new Session(['start_session' => false]);
+        $session->set('utilisateur_id', 12);
+        $session->set('utilisateur_role', 2);
+        $session->set('commande_csrf_token', 'valid-token');
+
+        $previousToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        $_SERVER['HTTP_X_CSRF_TOKEN'] = 'valid-token';
+
+        try {
+            (new CommandeController($app, $db, $session))->creer();
+        } finally {
+            if ($previousToken === null) {
+                unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+            } else {
+                $_SERVER['HTTP_X_CSRF_TOKEN'] = $previousToken;
+            }
+        }
+
+        $this->assertSame(1, (int) $this->fetchColumn($db, 'SELECT COUNT(*) FROM commande'));
+        $this->assertSame(2, (int) $this->fetchColumn($db, 'SELECT quantite FROM commande_ligne'));
+        $this->assertSame(0, (int) $this->fetchColumn($db, 'SELECT COUNT(*) FROM panier_ligne'));
+    }
+
     /** @return array<string, array{int}> */
     public static function gestionnaireRoles(): array
     {
@@ -139,6 +241,17 @@ class CommandeControllerTest extends TestCase
         );
 
         return $db;
+    }
+
+    /** @return mixed */
+    private function fetchColumn(SimplePdo $db, string $sql)
+    {
+        $stmt = $db->query($sql);
+        if ($stmt === false) {
+            self::fail('SQLite query failed.');
+        }
+
+        return $stmt->fetchColumn();
     }
 
     /** @return Engine&MockObject */

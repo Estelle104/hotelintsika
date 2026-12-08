@@ -68,6 +68,7 @@ input,select{width:100%;padding:10px;border:1px solid var(--trait);border-radius
 .resume-panier{max-width:560px;margin:18px 0 0 auto}
 .resume-panier form+form{margin-top:12px}
 [data-feedback]:not([hidden]){padding:10px 14px;margin:12px 0;background:#f6d9d6;color:#7d1f19;border-radius:8px}
+[data-feedback][data-kind=success]:not([hidden]){background:#d8efe2;color:#14492f}
 .historique-commande{padding-left:22px}
 .historique-commande li{padding:8px 0}
 .historique-commande span{display:block;color:var(--gris);font-size:.9rem}

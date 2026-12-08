@@ -12,6 +12,7 @@ document.addEventListener('submit', async (event) => {
     if (feedback instanceof HTMLElement) {
         feedback.hidden = true;
         feedback.textContent = '';
+        feedback.dataset.kind = '';
     }
 
     if (submitButton instanceof HTMLButtonElement) {
@@ -43,13 +44,12 @@ document.addEventListener('submit', async (event) => {
             throw new Error('Le serveur a renvoyé une réponse illisible. Veuillez réessayer.');
         }
 
-        if (!response.ok || result.success !== true) {
-            throw new Error(result.message || 'La demande a échoué. Veuillez réessayer.');
-        }
-
-        if (form.dataset.successUrl) {
-            window.location.assign(form.dataset.successUrl);
-            return;
+        if (!result || typeof result !== 'object' || !response.ok || result.success !== true) {
+            throw new Error(
+                result && typeof result.message === 'string'
+                    ? result.message
+                    : 'La demande a échoué. Veuillez réessayer.'
+            );
         }
 
         if (form.dataset.successPrefix && Number.isInteger(Number(result.id_commande))) {
@@ -57,10 +57,18 @@ document.addEventListener('submit', async (event) => {
             return;
         }
 
+        if (form.dataset.successMessage && feedback instanceof HTMLElement) {
+            feedback.textContent = form.dataset.successMessage;
+            feedback.dataset.kind = 'success';
+            feedback.hidden = false;
+            return;
+        }
+
         window.location.reload();
     } catch (error) {
         if (feedback instanceof HTMLElement) {
             feedback.textContent = error instanceof Error ? error.message : 'Une erreur inattendue est survenue.';
+            feedback.dataset.kind = 'error';
             feedback.hidden = false;
         }
     } finally {
