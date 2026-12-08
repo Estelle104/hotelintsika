@@ -15,16 +15,10 @@
 
 <body>
     <div class="appli">
-        <aside class="lateral"><a class="logo" href="<?= $baseUrl ?>accueil/gestionnaire">HOTELINTSIKA</a>
-            <nav aria-label="Gestion" style="display:block">
-                <a href="#" aria-current="page">Tableau de bord</a><a href="#commandes">Commandes</a><a href="#">Plats
-                    et prix</a><a href="#stocks">Stocks</a><a href="#">Ventes</a><a href="#">Dépenses</a><a href="#">Se
-                    déconnecter</a>
-            </nav>
-        </aside>
+        <?php $activePage = 'dashboard'; require __DIR__ . '/gestionnaire/_navigation.php'; ?>
         <main class="principal">
             <header>
-                <h1>Tableau de bord du jour</h1><a class="btn" href="#">Ajouter un plat</a>
+                <h1>Tableau de bord du jour</h1><a class="btn" href="<?= $baseUrl ?>gestionnaire/plats/nouveau">Ajouter un plat</a>
             </header>
             <div class="kpis">
                 <div class="carte kpi"><strong>24</strong><span>Commandes aujourd'hui</span></div>

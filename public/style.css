@@ -52,9 +52,25 @@ input,select{width:100%;padding:10px;border:1px solid var(--trait);border-radius
 .lateral .logo{color:#fff;display:block;margin:0 8px 22px}
 .lateral a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;color:#d4e5db;font-weight:600}
 .lateral a[aria-current],.lateral a:hover{background:rgba(255,255,255,.14);color:#fff}
+.navigation-gestion{display:block}
 .principal{padding:26px 28px}
 .principal>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
 .principal h1{font-size:1.7rem}
+.sur-titre{color:var(--gris);font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.note-maquette{background:#fbebc3;color:#6b4800;border-radius:8px;padding:10px 14px;margin:12px 0}
+.filtres{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,.6fr) auto;gap:14px;align-items:end;margin-bottom:16px}
+.filtres label{margin-top:0}
+.gestion-tableau{margin-top:14px}
+.texte-secondaire{display:block;color:var(--gris);font-size:.9rem}
+.actions-tableau{white-space:nowrap}
+.actions-tableau form{display:inline-block;margin-left:5px}
+.actions-tableau .btn+.btn{margin-left:5px}
+.btn.danger{background:transparent;border-color:var(--piment);color:var(--piment)}
+.formulaire-gestion{max-width:820px}
+.champs-formulaire{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+.champ-large{grid-column:1/-1}
+.formulaire-gestion textarea{width:100%;padding:10px;border:1px solid var(--trait);border-radius:8px;font:inherit;background:var(--fond);color:inherit;resize:vertical}
+.boutons-formulaire{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
 footer{border-top:1px solid var(--trait);padding:22px 0;color:var(--gris);margin-top:20px}
-@media(max-width:760px){.appli{grid-template-columns:1fr}.lateral{padding:12px}.lateral a{display:inline-block}.principal{padding:18px}}
+@media(max-width:760px){.appli{grid-template-columns:1fr}.lateral{padding:12px}.lateral a{display:inline-block}.principal{padding:18px}.filtres{grid-template-columns:1fr}.champs-formulaire{grid-template-columns:1fr}.champ-large{grid-column:auto}.actions-tableau{white-space:normal}}
 @media(prefers-reduced-motion:no-preference){.btn,.plat{transition:transform .15s}.plat:hover{transform:translateY(-3px)}}

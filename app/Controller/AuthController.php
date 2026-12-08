@@ -15,6 +15,11 @@ class AuthController
     private SimplePdo $db;
     private Session $session;
 
+    // Identifiants des rôles
+    private const ROLE_ADMIN = 4;
+    private const ROLE_GESTIONNAIRE = 3;
+    private const ROLE_UTILISATEUR = 2;
+
     public function __construct(
         Engine $app,
         SimplePdo $db,

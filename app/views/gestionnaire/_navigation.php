@@ -1,0 +1,14 @@
+<?php $baseUrl = $baseUrl ?? '/'; ?>
+<aside class="lateral">
+    <a class="logo" href="<?= $baseUrl ?>accueil/gestionnaire">HOTELINTSIKA</a>
+    <nav aria-label="Gestion" class="navigation-gestion">
+        <a href="<?= $baseUrl ?>accueil/gestionnaire"<?= ($activePage ?? '') === 'dashboard' ? ' aria-current="page"' : '' ?>>Tableau de bord</a>
+        <a href="<?= $baseUrl ?>gestionnaire/commandes"<?= ($activePage ?? '') === 'commandes' ? ' aria-current="page"' : '' ?>>Commandes</a>
+        <a href="<?= $baseUrl ?>gestionnaire/plats"<?= ($activePage ?? '') === 'plats' ? ' aria-current="page"' : '' ?>>Plats et prix</a>
+        <a href="<?= $baseUrl ?>gestionnaire/categories"<?= ($activePage ?? '') === 'categories' ? ' aria-current="page"' : '' ?>>Catégories</a>
+        <a href="<?= $baseUrl ?>gestionnaire/stocks"<?= ($activePage ?? '') === 'stocks' ? ' aria-current="page"' : '' ?>>Stocks</a>
+        <a href="<?= $baseUrl ?>gestionnaire/ventes"<?= ($activePage ?? '') === 'ventes' ? ' aria-current="page"' : '' ?>>Ventes</a>
+        <a href="<?= $baseUrl ?>gestionnaire/depenses"<?= ($activePage ?? '') === 'depenses' ? ' aria-current="page"' : '' ?>>Dépenses</a>
+        <a href="<?= $baseUrl ?>logout">Se déconnecter</a>
+    </nav>
+</aside>
