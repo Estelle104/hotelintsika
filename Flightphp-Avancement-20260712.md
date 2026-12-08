@@ -37,15 +37,20 @@
 
 ## Étape 1 : Organisation du binôme
 
-- [ ] Contexte et nom du projet choisis
-- [ ] Dépôt Git partagé créé, les deux membres y ont accès
-- [ ] `.gitignore` en place (au minimum `vendor/`)
-- [ ] Règles de travail écrites (branches, messages de commit)
+- [x] Contexte et nom du projet choisis
+- [x] Dépôt Git partagé créé, les deux membres y ont accès
+- [x] `.gitignore` en place (au minimum `vendor/`)
+- [x] Règles de travail écrites (branches, messages de commit)
 
 **Répartition du travail pour cette étape :** …
-
+```
+Estelle104 : Creation du depot Git , partage 
+AndryKT: gitignore , initialisation de flight 
+```
 **Difficultés rencontrées :** …
-
+```
+Lenteur de connexion
+```
 ---
 
 ## Étape 2 : Environnement

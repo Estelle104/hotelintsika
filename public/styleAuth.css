@@ -1,0 +1,72 @@
+/* HOTELINTSIKA - styles partagés */
+:root{--vert:#1f4d3a;--vert-2:#2f6b52;--safran:#e8a317;--piment:#b8322a;--encre:#1b2420;--gris:#5d6a63;--fond:#f6f8f5;--blanc:#fff;--trait:#dde3dd;--r:10px}
+@media(prefers-color-scheme:dark){:root{--encre:#eef2ee;--gris:#a5b1a9;--fond:#121815;--blanc:#1b2420;--trait:#2d3933;--vert:#6fbf99;--vert-2:#8fd1b0}}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Source Sans 3",system-ui,sans-serif;background:var(--fond);color:var(--encre);line-height:1.55}
+h1,h2,h3,.logo{font-family:"Bricolage Grotesque","Source Sans 3",sans-serif;line-height:1.15}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--safran);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{background:var(--blanc);border-bottom:1px solid var(--trait)}
+header.top .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:1.3rem;text-decoration:none;color:var(--vert)}
+nav{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--gris);font-weight:600}
+nav a[aria-current],nav a:hover{background:var(--fond);color:var(--encre)}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;border:2px solid var(--vert);background:var(--vert);color:#fff;font-weight:700;text-decoration:none;cursor:pointer;font:inherit;font-weight:700}
+.btn.sec{background:transparent;color:var(--vert)}
+.btn.petit{padding:6px 12px;font-size:.9rem}
+@media(prefers-color-scheme:dark){.btn{color:#10201a}.btn.sec{color:var(--vert)}}
+.hero{padding:48px 0 32px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);max-width:15ch;color:var(--vert)}
+.hero p{max-width:55ch;color:var(--gris);margin:14px 0 22px;font-size:1.1rem}
+section{padding:26px 0}
+h2{font-size:1.5rem;margin-bottom:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{padding:6px 14px;border:1px solid var(--trait);border-radius:99px;background:var(--blanc);font:inherit;cursor:pointer;color:inherit}
+.chip[aria-pressed=true]{background:var(--vert);color:#fff;border-color:var(--vert)}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.plat{background:var(--blanc);border:1px solid var(--trait);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.plat .vignette{height:110px;background:var(--vert);color:var(--safran);display:grid;place-items:center;font:800 2.4rem "Bricolage Grotesque",sans-serif}
+.plat .corps{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.plat .prix{font-weight:800;color:var(--vert)}
+.plat .btn{margin-top:auto}
+.badge{display:inline-block;width:fit-content;padding:2px 10px;border-radius:99px;font-size:.85rem;font-weight:700}
+.ok{background:#d8efe2;color:#14492f}.ko{background:#f6d9d6;color:#7d1f19}.att{background:#fbebc3;color:#6b4800}
+.carte{background:var(--blanc);border:1px solid var(--trait);border-radius:var(--r);padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+.kpi strong{display:block;font:800 1.8rem "Bricolage Grotesque",sans-serif;color:var(--vert)}
+.kpi span{color:var(--gris)}
+.tableau{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--trait)}
+th{color:var(--gris);font-weight:600}
+.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.suivi{display:flex;gap:6px;margin-top:10px}
+.suivi span{flex:1;padding:8px;text-align:center;border-radius:8px;background:var(--fond);color:var(--gris);font-size:.9rem}
+.suivi .fait{background:var(--vert);color:#fff}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--trait);border-radius:8px;font:inherit;background:var(--fond);color:inherit}
+.appli{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.lateral{background:var(--vert);color:#fff;padding:22px 14px}
+.lateral .logo{color:#fff;display:block;margin:0 8px 22px}
+.lateral a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;color:#d4e5db;font-weight:600}
+.lateral a[aria-current],.lateral a:hover{background:rgba(255,255,255,.14);color:#fff}
+.principal{padding:26px 28px}
+.principal>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.principal h1{font-size:1.7rem}
+footer{border-top:1px solid var(--trait);padding:22px 0;color:var(--gris);margin-top:20px}
+@media(max-width:760px){.appli{grid-template-columns:1fr}.lateral{padding:12px}.lateral a{display:inline-block}.principal{padding:18px}}
+@media(prefers-reduced-motion:no-preference){.btn,.plat{transition:transform .15s}.plat:hover{transform:translateY(-3px)}}
+/* Pages connexion / inscription */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px}
+.auth .carte{width:100%;max-width:420px;padding:28px}
+.auth h1{font-size:1.6rem;color:var(--vert);margin-bottom:6px}
+.auth .logo{display:block;margin-bottom:18px}
+.auth p.aide{color:var(--gris);margin-bottom:8px}
+.auth .btn{width:100%;margin-top:18px}
+.auth .pied{margin-top:16px;text-align:center;color:var(--gris)}
+.auth .pied a{color:var(--vert);font-weight:700}
+.erreur{background:#f6d9d6;color:#7d1f19;border-radius:8px;padding:10px 12px;margin:12px 0}
+.erreur ul{padding-left:18px}
+.champ-aide{font-size:.85rem;color:var(--gris);margin-top:4px}

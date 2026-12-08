@@ -31,7 +31,7 @@ class HomeController
 
     public function index(): void
     {
-        $this->renderHome('accueil-visiteur');
+        $this->renderHome('inscription');
     }
 
     public function client(): void
