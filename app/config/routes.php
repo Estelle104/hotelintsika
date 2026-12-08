@@ -15,6 +15,8 @@ use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
 use flight\net\Router;
+use App\Controller\CategorieController;
+use App\Controller\PlatController;
 
 $router->group('', function (Router $router) use ($app) {
 
@@ -61,5 +63,29 @@ $router->group('', function (Router $router) use ($app) {
         $router->post('/clients', [ClientController::class, 'store']);
         $router->put('/clients/@id:[0-9]+', [ClientController::class, 'update']);
         $router->delete('/clients/@id:[0-9]+', [ClientController::class, 'delete']);
+
+
+        // =====================================
+        // GESTION DES CATÉGORIES
+        // =====================================
+
+        $router->get('/categories', [CategorieController::class, 'index']);
+        $router->get('/categories/@id:[0-9]+', [CategorieController::class, 'show']);
+        $router->post('/categories', [CategorieController::class, 'store']);
+        $router->put('/categories/@id:[0-9]+', [CategorieController::class, 'update']);
+        $router->delete('/categories/@id:[0-9]+', [CategorieController::class, 'delete']);
+
+
+        // =====================================
+        // GESTION DES PLATS
+        // =====================================
+
+        $router->get('/plats', [PlatController::class, 'index']);
+        $router->get('/plats/@id:[0-9]+', [PlatController::class, 'show']);
+        $router->post('/plats', [PlatController::class, 'store']);
+        $router->put('/plats/@id:[0-9]+', [PlatController::class, 'update']);
+        $router->post('/plats/@id:[0-9]+/photo', [PlatController::class, 'updatePhoto']);
+        $router->put('/plats/@id:[0-9]+/disponibilite', [PlatController::class, 'updateDisponibilite']);
+        $router->delete('/plats/@id:[0-9]+', [PlatController::class, 'delete']);
     }, [AuthMiddleware::class]);
 }, [SecurityHeadersMiddleware::class]);
