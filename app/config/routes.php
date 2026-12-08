@@ -20,7 +20,7 @@ use flight\net\Router;
 $router->group('', function (Router $router) use ($app, $session) {
 
     // Page d'accueil
-    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/', [AuthController::class, 'showLogin']);
     $router->get('/accueil/visiteur', [HomeController::class, 'index']);
     $router->get('/accueil/client', [HomeController::class, 'client']);
     $router->get('/accueil/gestionnaire', [HomeController::class, 'manager']);
