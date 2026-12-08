@@ -244,7 +244,7 @@ class AuthController
     private function renderHome(string $view): void
     {
         $this->app->render($view, [
-            'baseUrl' => $this->config->baseUrl(),
+            'baseUrl' => $this->app->get('flight.base_url'),
         ]);
     }
 }

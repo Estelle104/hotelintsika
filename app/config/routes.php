@@ -4,7 +4,7 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \flight\Session $session
  * @var \App\Utils\Config $config
  */
@@ -12,15 +12,15 @@
 use App\Controller\HomeController;
 use App\Controller\AuthController;
 use App\Controller\ClientController;
-use App\Middleware\SecurityHeadersMiddleware;
-use App\Middleware\AuthMiddleware;
-use App\Middleware\RoleMiddleware;
-use flight\net\Router;
 use App\Controller\CategorieController;
 use App\Controller\PlatController;
-use App\Utils\UserRole;
-use App\Controller\PanierController;
 use App\Controller\CommandeController;
+use App\Controller\PanierController;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
+use App\Middleware\SecurityHeadersMiddleware;
+use App\Utils\UserRole;
+use flight\net\Router;
 
 $router->group('', function (Router $router) use ($app, $session) {
 
@@ -43,28 +43,50 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->post('/logout', [AuthController::class, 'logout']);
 
         // Rôles définis par le seed, dans son ordre d'insertion.
+        $adminRoleMiddleware = new RoleMiddleware($app, $session, [UserRole::ADMINISTRATEUR]);
+        /** @param array<string, mixed> $params */
+        $adminRoleGuard = static function (array $params = []) use ($adminRoleMiddleware): void {
+            $adminRoleMiddleware->before($params);
+        };
+
+        $managerRoleMiddleware = new RoleMiddleware(
+            $app,
+            $session,
+            [UserRole::GESTIONNAIRE, UserRole::ADMINISTRATEUR]
+        );
+        /** @param array<string, mixed> $params */
+        $managerRoleGuard = static function (array $params = []) use ($managerRoleMiddleware): void {
+            $managerRoleMiddleware->before($params);
+        };
+
+        $userRoleMiddleware = new RoleMiddleware($app, $session, [
+            UserRole::VISITEUR,
+            UserRole::CLIENT,
+            UserRole::GESTIONNAIRE,
+            UserRole::ADMINISTRATEUR,
+        ]);
+        /** @param array<string, mixed> $params */
+        $userRoleGuard = static function (array $params = []) use ($userRoleMiddleware): void {
+            $userRoleMiddleware->before($params);
+        };
+
         $router->group('/admin', function (Router $router) {
             $router->get('', function () {
                 echo "Espace administrateur";
             });
-        }, [new RoleMiddleware($app, [UserRole::ADMINISTRATEUR])]);
+        }, [$adminRoleGuard]);
 
         $router->group('/gestionnaire', function (Router $router) {
             $router->get('', function () {
                 echo "Espace gestionnaire";
             });
-        }, [new RoleMiddleware($app, [UserRole::GESTIONNAIRE, UserRole::ADMINISTRATEUR])]);
+        }, [$managerRoleGuard]);
 
         $router->group('/utilisateur', function (Router $router) {
             $router->get('', function () {
                 echo "Espace utilisateur";
             });
-        }, [new RoleMiddleware($app, [
-            UserRole::VISITEUR,
-            UserRole::CLIENT,
-            UserRole::GESTIONNAIRE,
-            UserRole::ADMINISTRATEUR,
-        ])]);
+        }, [$userRoleGuard]);
 
         // Gestion des clients
         $router->get('/clients', [ClientController::class, 'index']);
