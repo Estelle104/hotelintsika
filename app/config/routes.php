@@ -5,6 +5,7 @@
  *
  * @var \flight\net\Router $router
  * @var \flight\Engine<object> $app
+ * @var \flight\Session $session
  * @var \App\Utils\Config $config
  */
 
@@ -21,10 +22,10 @@ use App\Utils\UserRole;
 use App\Controller\PanierController;
 use App\Controller\CommandeController;
 
-$router->group('', function (Router $router) use ($app) {
+$router->group('', function (Router $router) use ($app, $session) {
 
     // Page d'accueil
-    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/', [AuthController::class, 'showLogin']);
     $router->get('/accueil/visiteur', [HomeController::class, 'index']);
     $router->get('/accueil/client', [HomeController::class, 'client']);
     $router->get('/accueil/gestionnaire', [HomeController::class, 'manager']);
@@ -37,7 +38,7 @@ $router->group('', function (Router $router) use ($app) {
     $router->post('/inscription', [AuthController::class, 'inscription']);
 
     // Connexion obligatoire
-    $router->group('', function (Router $router) use ($app) {
+    $router->group('', function (Router $router) use ($app, $session) {
 
         $router->post('/logout', [AuthController::class, 'logout']);
 
