@@ -190,8 +190,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | Backend, base de données, sécurité et tests. |
-| Membre 2 (ETU 2) | Interfaces, alertes, responsive et documentation. |
+| Membre 1 (ETU004185) | Backend, base de données, sécurité et tests. |
+| Membre 2 (ETU004219) | Interfaces, alertes, responsive et documentation. |
 
 ---
 
