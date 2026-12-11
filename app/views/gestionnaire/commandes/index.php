@@ -18,6 +18,9 @@ $activePage = 'commandes';
         <?php require dirname(__DIR__) . '/_navigation.php'; ?>
         <main class="principal">
             <header><div><p class="sur-titre">Service</p><h1>Commandes</h1></div></header>
+            <?php if (($message ?? '') !== ''): ?>
+                <p class="note-maquette" role="status"><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <?php $filtres = is_array($filtres ?? null) ? $filtres : []; ?>
             <form class="carte filtres" action="<?= $baseUrl ?>gestionnaire/commandes" method="get">
                 <div>

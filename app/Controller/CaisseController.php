@@ -126,10 +126,22 @@ class CaisseController
         $libelle = trim((string) ($data->libelle ?? ''));
         $montant = filter_var($data->montant ?? null, FILTER_VALIDATE_INT);
 
-        if ($libelle === '' || $montant === false || $montant <= 0) {
+        /** @var array<string,string> $erreurs */
+        $erreurs = [];
+
+        if ($libelle === '' || strlen($libelle) > 50) {
+            $erreurs['libelle'] = 'Le libellé est obligatoire (50 caractères maximum).';
+        }
+
+        if ($montant === false || $montant <= 0) {
+            $erreurs['montant'] = 'Le solde initial doit être un nombre entier supérieur à 0.';
+        }
+
+        if ($erreurs !== []) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Un libellé et un solde initial positif sont obligatoires.'
+                'message' => 'Un libellé et un solde initial positif sont obligatoires.',
+                'erreurs' => $erreurs
             ], 400);
             return;
         }
@@ -203,15 +215,26 @@ class CaisseController
         $type = strtoupper(trim((string) ($data->type ?? '')));
         $montant = filter_var($data->montant ?? null, FILTER_VALIDATE_INT);
 
-        if (
-            $libelle === ''
-            || !in_array($type, ['ENTREE', 'SORTIE'], true)
-            || $montant === false
-            || $montant <= 0
-        ) {
+        /** @var array<string,string> $erreurs */
+        $erreurs = [];
+
+        if ($libelle === '') {
+            $erreurs['libelle'] = 'Le libellé est obligatoire.';
+        }
+
+        if (!in_array($type, ['ENTREE', 'SORTIE'], true)) {
+            $erreurs['type'] = 'Le type doit être ENTREE ou SORTIE.';
+        }
+
+        if ($montant === false || $montant <= 0) {
+            $erreurs['montant'] = 'Le montant doit être un nombre entier supérieur à 0.';
+        }
+
+        if ($erreurs !== []) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Libellé, type (ENTREE/SORTIE) et montant positif obligatoires.'
+                'message' => 'Libellé, type (ENTREE/SORTIE) et montant positif obligatoires.',
+                'erreurs' => $erreurs
             ], 400);
             return;
         }

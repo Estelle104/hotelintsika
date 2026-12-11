@@ -178,6 +178,7 @@ foreach ($evolution as $point) {
                                                     <option value="1"<?= (int) $plat['disponible'] === 1 ? ' selected' : '' ?>>Disponible</option>
                                                     <option value="0"<?= (int) $plat['disponible'] !== 1 ? ' selected' : '' ?>>Indisponible</option>
                                                 </select>
+                                                <p class="erreur-champ" data-erreur-pour="disponible" hidden></p>
                                                 <button class="btn sec petit" type="submit">Enregistrer</button>
                                             </form>
                                         </td>

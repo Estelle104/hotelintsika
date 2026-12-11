@@ -1055,4 +1055,217 @@ class CommandeController
             'historique' => $stmt->fetchAll(PDO::FETCH_ASSOC)
         ]);
     }
+
+    /**
+     * DELETE /commandes/@id
+     * Suppression logique (supprime_le / deleted_at) : par le client
+     * proprietaire ou un gestionnaire/administrateur. Bloquee si un
+     * paiement est enregistre pour la commande (piece comptable).
+     */
+    public function supprimer(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant de commande invalide.'
+            ], 400);
+            return;
+        }
+
+        $utilisateurId = $this->utilisateurConnecte();
+
+        if ($utilisateurId === null) {
+            return;
+        }
+
+        if (!$this->estGestionnaire() && !$this->estClient()) {
+            $this->app->json(['success' => false, 'message' => 'Accès interdit.'], 403);
+            return;
+        }
+
+        if (!$this->verifierJetonCsrf()) {
+            return;
+        }
+
+        $check = $this->db->prepare(
+            'SELECT id_client FROM commande WHERE id = ? AND supprime_le IS NULL'
+        );
+        $check->execute([$idCommande]);
+        $idClientCommande = $check->fetchColumn();
+
+        if (!$idClientCommande) {
+            $this->app->json(['success' => false, 'message' => 'Commande introuvable.'], 404);
+            return;
+        }
+
+        if (!$this->estGestionnaire() && $this->getClientId($utilisateurId) !== (int) $idClientCommande) {
+            $this->app->json(['success' => false, 'message' => 'Accès interdit à cette commande.'], 403);
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer cette commande : un paiement est enregistré.'
+            ], 409);
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE commande SET supprime_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL'
+        );
+        $stmt->execute([$idCommande]);
+
+        $this->app->json(['success' => true, 'message' => 'Commande supprimée.']);
+    }
+
+    /**
+     * DELETE /commandes/@id/definitif
+     * Suppression definitive : administrateur uniquement, bloquee si un
+     * paiement est enregistre. Les lignes et l'historique sont supprimes
+     * avec la commande (transaction).
+     */
+    public function supprimerDefinitivement(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant de commande invalide.'
+            ], 400);
+            return;
+        }
+
+        if ($this->utilisateurConnecte() === null) {
+            return;
+        }
+
+        if (!$this->verifierJetonCsrf()) {
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive réservée à l’administrateur.'
+            ], 403);
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT id FROM commande WHERE id = ?');
+        $check->execute([$idCommande]);
+
+        if (!$check->fetch()) {
+            $this->app->json(['success' => false, 'message' => 'Commande introuvable.'], 404);
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer définitivement cette commande : un paiement est enregistré.'
+            ], 409);
+            return;
+        }
+
+        try {
+            $this->supprimerDefinitivementLaCommande($idCommande);
+        } catch (Throwable $e) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer définitivement cette commande.'
+            ], 500);
+            return;
+        }
+
+        $this->app->json(['success' => true, 'message' => 'Commande supprimée définitivement.']);
+    }
+
+    /**
+     * POST /gestionnaire/commandes/supprimer/@id (formulaire)
+     * Suppression logique par un gestionnaire/administrateur.
+     */
+    public function pageDelete(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->halt(400, 'Identifiant de commande invalide.');
+            return;
+        }
+
+        if (!$this->estGestionnaire()) {
+            $this->app->halt(403, 'Accès réservé aux gestionnaires.');
+            return;
+        }
+
+        if (!$this->verifierJetonCsrfForm()) {
+            return;
+        }
+
+        $check = $this->db->prepare(
+            'SELECT id FROM commande WHERE id = ? AND supprime_le IS NULL'
+        );
+        $check->execute([$idCommande]);
+
+        if (!$check->fetch()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=missing');
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->redirect(
+                $this->baseUrl() . 'gestionnaire/commandes/' . $idCommande . '?status=used'
+            );
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE commande SET supprime_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL'
+        );
+        $stmt->execute([$idCommande]);
+
+        $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=deleted');
+    }
+
+    /**
+     * POST /gestionnaire/commandes/supprimer-definitivement/@id (formulaire)
+     * Administrateur uniquement (route protegee + verification ici).
+     */
+    public function pageDeleteDefinitive(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->halt(400, 'Identifiant de commande invalide.');
+            return;
+        }
+
+        if (!$this->verifierJetonCsrfForm()) {
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=forbidden');
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT id FROM commande WHERE id = ?');
+        $check->execute([$idCommande]);
+
+        if (!$check->fetch()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=missing');
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=used');
+            return;
+        }
+
+        $this->supprimerDefinitivementLaCommande($idCommande);
+
+        $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=deleted_definitif');
+    }
 }

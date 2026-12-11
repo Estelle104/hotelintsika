@@ -34,6 +34,9 @@ $activePage = 'commandes';
                 <a class="btn sec" href="<?= $baseUrl ?>gestionnaire/commandes">Retour aux commandes</a>
             </header>
             <p data-feedback role="alert" hidden></p>
+            <?php if (($message ?? '') !== ''): ?>
+                <p class="note-maquette" role="alert"><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <section class="deux">
                 <article class="carte">
                     <h2>Informations client</h2>
@@ -61,7 +64,20 @@ $activePage = 'commandes';
                                 <option value="<?= htmlspecialchars((string) $statut, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(str_replace('_', ' ', (string) $statut), ENT_QUOTES, 'UTF-8') ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <p class="erreur-champ" data-erreur-pour="libelle" hidden></p>
                         <button class="btn" type="submit">Mettre à jour le statut</button>
+                    </form>
+                    <?php endif; ?>
+                    <form action="<?= $baseUrl ?>gestionnaire/commandes/supprimer/<?= (int) ($commande['id'] ?? 0) ?>" method="post"
+                        data-confirm="Supprimer cette commande ? Elle disparaitra des listes (suppression logique). Impossible si un paiement est enregistré.">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                        <button class="btn danger" type="submit">Supprimer la commande</button>
+                    </form>
+                    <?php if (!empty($estAdministrateur)): ?>
+                    <form action="<?= $baseUrl ?>gestionnaire/commandes/supprimer-definitivement/<?= (int) ($commande['id'] ?? 0) ?>" method="post"
+                        data-confirm="Supprimer définitivement cette commande, ses lignes et son historique ? Cette action est irréversible.">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                        <button class="btn danger" type="submit">Suppression définitive</button>
                     </form>
                     <?php endif; ?>
                 </article>

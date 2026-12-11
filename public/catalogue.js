@@ -142,6 +142,11 @@ document.addEventListener('submit', async (event) => {
             return;
         }
 
+        if (form.dataset.successUrl) {
+            window.location.assign(form.dataset.successUrl);
+            return;
+        }
+
         if (form.dataset.successMessage && feedback instanceof HTMLElement) {
             feedback.textContent = form.dataset.successMessage;
             feedback.dataset.kind = 'success';

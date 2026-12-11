@@ -234,10 +234,22 @@ class PanierController
         $idPlat = filter_var($data->id_plat ?? null, FILTER_VALIDATE_INT);
         $quantite = filter_var($data->quantite ?? 1, FILTER_VALIDATE_INT);
 
-        if ($idPlat === false || $idPlat <= 0 || $quantite === false || $quantite <= 0) {
+        /** @var array<string,string> $erreursAjout */
+        $erreursAjout = [];
+
+        if ($idPlat === false || $idPlat <= 0) {
+            $erreursAjout['id_plat'] = 'Identifiant du plat invalide.';
+        }
+
+        if ($quantite === false || $quantite <= 0 || $quantite > 1000) {
+            $erreursAjout['quantite'] = 'La quantité doit être comprise entre 1 et 1000.';
+        }
+
+        if ($erreursAjout !== []) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Identifiant du plat ou quantité invalide.'
+                'message' => 'Identifiant du plat ou quantité invalide.',
+                'erreurs' => $erreursAjout
             ], 400);
 
             return;
@@ -325,10 +337,11 @@ class PanierController
         $data = $this->app->request()->data;
         $quantite = filter_var($data->quantite ?? null, FILTER_VALIDATE_INT);
 
-        if ($quantite === false || $quantite <= 0) {
+        if ($quantite === false || $quantite <= 0 || $quantite > 1000) {
             $this->app->json([
                 'success' => false,
-                'message' => 'La quantité doit être supérieure à zéro.'
+                'message' => 'La quantité doit être supérieure à zéro.',
+                'erreurs' => ['quantite' => 'La quantité doit être comprise entre 1 et 1000.']
             ], 400);
 
             return;

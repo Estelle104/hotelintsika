@@ -65,7 +65,8 @@ $activePage = 'panier';
                                             data-api-url="<?= $baseUrl ?>panier/lignes/<?= (int) $ligne['id_plat'] ?>">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <label class="sr-only" for="quantite-<?= (int) $ligne['id_plat'] ?>">Quantité de <?= htmlspecialchars((string) $ligne['nom'], ENT_QUOTES, 'UTF-8') ?></label>
-                                            <input id="quantite-<?= (int) $ligne['id_plat'] ?>" class="quantite-panier" name="quantite" type="number" min="1" value="<?= (int) $ligne['quantite'] ?>" required>
+                                            <input id="quantite-<?= (int) $ligne['id_plat'] ?>" class="quantite-panier" name="quantite" type="number" min="1" max="1000" value="<?= (int) $ligne['quantite'] ?>" required>
+                                            <p class="erreur-champ" data-erreur-pour="quantite" hidden></p>
                                             <button class="btn sec petit" type="submit">Mettre à jour</button>
                                         </form>
                                     </td>
@@ -97,11 +98,14 @@ $activePage = 'panier';
                             <option value="A_EMPORTER">À emporter</option>
                             <option value="LIVRAISON">Livraison</option>
                         </select>
+                        <p class="erreur-champ" data-erreur-pour="mode_livraison" hidden></p>
                         <label for="adresse-livraison">Adresse de livraison (obligatoire pour une livraison)</label>
                         <input id="adresse-livraison" name="adresse_livraison" type="text" maxlength="255">
+                        <p class="erreur-champ" data-erreur-pour="adresse_livraison" hidden></p>
                         <button class="btn" type="submit">Confirmer la commande</button>
                     </form>
                     <form action="<?= $baseUrl ?>panier" method="post"
+                        data-confirm="Vider votre panier ?"
                         data-api-method="DELETE"
                         data-api-url="<?= $baseUrl ?>panier">
                         <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
