@@ -13,6 +13,8 @@ $commandesEnAttente = (int) ($commandesEnAttente ?? 0);
 $periode = (string) ($periode ?? 'jour');
 $evolution = is_array($evolution ?? null) ? $evolution : [];
 $maximumEvolution = 0;
+$stockBas = is_array($stockBas ?? null) ? $stockBas : [];
+$commandesEnRetard = is_array($commandesEnRetard ?? null) ? $commandesEnRetard : [];
 foreach ($evolution as $point) {
     $maximumEvolution = max($maximumEvolution, (int) $point['chiffre_affaires']);
 }
@@ -76,6 +78,14 @@ foreach ($evolution as $point) {
                     <span>Plats disponibles</span>
                 </article>
             </section>
+
+            <?php if ($stockBas !== [] || $commandesEnRetard !== []): ?>
+                <section class="carte" aria-labelledby="alertes-title">
+                    <h2 id="alertes-title">⚠ Alertes</h2>
+                    <?php if ($stockBas !== []): ?><p>⚠ Stock faible : <?= count($stockBas) ?> plat(s) concerné(s). <a href="<?= $baseUrl ?>gestionnaire/plats">Voir les plats</a></p><?php endif; ?>
+                    <?php if ($commandesEnRetard !== []): ?><p>⚠ Commandes en retard : <?= count($commandesEnRetard) ?>. <a href="<?= $baseUrl ?>gestionnaire/commandes">Voir les commandes</a></p><?php endif; ?>
+                </section>
+            <?php endif; ?>
 
             <section class="carte graphique-evolution" aria-labelledby="titre-evolution">
                 <div class="entete-section">
