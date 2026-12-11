@@ -54,8 +54,34 @@ class ProfileController
 
         $succes = $this->session->get('profil_succes');
         $erreur = $this->session->get('profil_erreur');
+        $erreursBrutes = $this->session->get('profil_erreurs');
+        $ancienBrut = $this->session->get('profil_ancien');
         $this->session->set('profil_succes', null);
         $this->session->set('profil_erreur', null);
+        $this->session->set('profil_erreurs', null);
+        $this->session->set('profil_ancien', null);
+
+        /** @var array<string,string> $erreurs */
+        $erreurs = [];
+
+        if (is_array($erreursBrutes)) {
+            foreach ($erreursBrutes as $champ => $message) {
+                if (is_string($champ) && is_string($message)) {
+                    $erreurs[$champ] = $message;
+                }
+            }
+        }
+
+        /** @var array<string,string> $ancien */
+        $ancien = [];
+
+        if (is_array($ancienBrut)) {
+            foreach ($ancienBrut as $champ => $valeur) {
+                if (is_string($champ) && is_string($valeur)) {
+                    $ancien[$champ] = $valeur;
+                }
+            }
+        }
 
         $this->app->render('profil', [
             'baseUrl' => $this->config->baseUrl(),
@@ -64,6 +90,8 @@ class ProfileController
             'utilisateur' => $utilisateur,
             'succes' => is_string($succes) ? $succes : '',
             'erreur' => is_string($erreur) ? $erreur : '',
+            'erreurs' => $erreurs,
+            'ancien' => $ancien,
         ]);
     }
 
@@ -79,8 +107,24 @@ class ProfileController
         $nom = trim((string) ($data['nom'] ?? ''));
         $email = trim((string) ($data['email'] ?? ''));
 
-        if ($nom === '' || $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->session->set('profil_erreur', 'Veuillez saisir un nom et une adresse e-mail valide.');
+        /** @var array<string,string> $erreurs */
+        $erreurs = [];
+
+        if ($nom === '') {
+            $erreurs['nom'] = 'Le nom est obligatoire.';
+        } elseif (strlen($nom) > 100) {
+            $erreurs['nom'] = 'Le nom doit contenir au plus 100 caractères.';
+        }
+
+        if ($email === '') {
+            $erreurs['email'] = 'L’adresse e-mail est obligatoire.';
+        } elseif (strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $erreurs['email'] = 'Veuillez saisir une adresse e-mail valide.';
+        }
+
+        if ($erreurs !== []) {
+            $this->session->set('profil_erreurs', $erreurs);
+            $this->session->set('profil_ancien', ['nom' => $nom, 'email' => $email]);
             $this->app->redirect('/profil');
             return;
         }
@@ -105,7 +149,10 @@ class ProfileController
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            $this->session->set('profil_erreur', 'Cet e-mail est déjà utilisé ou les modifications ont échoué.');
+            $this->session->set('profil_erreurs', [
+                'email' => 'Cet e-mail est déjà utilisé ou les modifications ont échoué.',
+            ]);
+            $this->session->set('profil_ancien', ['nom' => $nom, 'email' => $email]);
             $this->app->redirect('/profil');
         }
     }
@@ -129,15 +176,26 @@ class ProfileController
         $stmt->execute([$utilisateurId]);
         $hash = $stmt->fetchColumn();
 
+        /** @var array<string,string> $erreursMotDePasse */
+        $erreursMotDePasse = [];
+
         if (
             !is_string($hash)
             || !password_verify($ancien, $hash)
         ) {
-            $this->session->set('profil_erreur', 'Votre ancien mot de passe est incorrect.');
-        } elseif (strlen($nouveau) < 8) {
-            $this->session->set('profil_erreur', 'Le nouveau mot de passe doit contenir au moins 8 caractères.');
-        } elseif ($nouveau !== $confirmation) {
-            $this->session->set('profil_erreur', 'La confirmation du nouveau mot de passe ne correspond pas.');
+            $erreursMotDePasse['ancien_mot_de_passe'] = 'Votre ancien mot de passe est incorrect.';
+        } else {
+            if (strlen($nouveau) < 8) {
+                $erreursMotDePasse['nouveau_mot_de_passe'] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+            }
+
+            if ($nouveau !== $confirmation) {
+                $erreursMotDePasse['confirmation_mot_de_passe'] = 'La confirmation du nouveau mot de passe ne correspond pas.';
+            }
+        }
+
+        if ($erreursMotDePasse !== []) {
+            $this->session->set('profil_erreurs', $erreursMotDePasse);
         } else {
             $nouveauHash = password_hash($nouveau, PASSWORD_DEFAULT);
             $stmt = $this->db->prepare(

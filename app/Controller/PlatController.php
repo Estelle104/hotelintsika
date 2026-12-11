@@ -842,11 +842,7 @@ class PlatController
         $disponible = filter_var($data->disponible ?? null, FILTER_VALIDATE_INT);
 
         if (!in_array($disponible, [0, 1], true)) {
-            $this->app->json([
-                'success' => false,
-                'message' => 'La disponibilité doit être 0 ou 1.',
-                'erreurs' => ['disponible' => 'La disponibilité doit être 0 ou 1.'],
-            ], 400);
+            $this->repondreErreurs(['disponible' => 'La disponibilité doit être 0 ou 1.']);
             return;
         }
 

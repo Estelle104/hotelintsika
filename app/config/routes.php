@@ -191,6 +191,11 @@ $router->group('', function (Router $router) use ($app, $session) {
 
         $router->get('/commandes/@id:[0-9]+/historique', [CommandeController::class, 'historique']);
 
+        // Suppression logique d'une commande (proprietaire ou gestionnaire),
+        // puis definitive reservee a l'administrateur (controleur).
+        $router->delete('/commandes/@id:[0-9]+', [CommandeController::class, 'supprimer']);
+        $router->delete('/commandes/@id:[0-9]+/definitif', [CommandeController::class, 'supprimerDefinitivement']);
+
         // =====================================
         // PAIEMENTS
         // =====================================

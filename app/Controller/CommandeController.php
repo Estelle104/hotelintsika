@@ -920,7 +920,7 @@ class CommandeController
         }
 
         $statutActuel = is_string($commandeActuelle['statut_actuel'] ?? null)
-            ? $commandeActuel['statut_actuel']
+            ? $commandeActuelle['statut_actuel']
             : 'EN_ATTENTE';
         $ancienIdStatut = $commandeActuelle['id_statut'] !== null
             ? (int) $commandeActuelle['id_statut']

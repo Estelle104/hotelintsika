@@ -41,7 +41,9 @@ class CatalogPageControllerTest extends TestCase
             ->method('redirect')
             ->with('/gestionnaire/categories?status=deleted');
         (new CategorieController($deleteApp, $db, $session))->pageDelete((string) $categoryId);
-        self::assertFalse($this->fetchColumn($db, 'SELECT id FROM categorie WHERE id = ' . $categoryId));
+        // Suppression logique : la ligne reste, supprime_le est rempli.
+        self::assertSame($categoryId, (int) $this->fetchColumn($db, 'SELECT id FROM categorie WHERE id = ' . $categoryId));
+        self::assertNotFalse($this->fetchColumn($db, 'SELECT supprime_le FROM categorie WHERE id = ' . $categoryId));
     }
 
     public function testPlatFormActionsCreateUpdateAndSoftDeletePlats(): void
@@ -284,7 +286,7 @@ class CatalogPageControllerTest extends TestCase
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
         $db->exec('PRAGMA foreign_keys = ON');
-        $db->exec('CREATE TABLE categorie (id INTEGER PRIMARY KEY AUTOINCREMENT, libelle VARCHAR(50) NOT NULL UNIQUE)');
+        $db->exec('CREATE TABLE categorie (id INTEGER PRIMARY KEY AUTOINCREMENT, libelle VARCHAR(50) NOT NULL UNIQUE, supprime_le TEXT)');
         $db->exec(
             'CREATE TABLE plat (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -297,6 +299,8 @@ class CatalogPageControllerTest extends TestCase
                 supprime_le TEXT
             )'
         );
+        $db->exec('CREATE TABLE panier_ligne (id_client INTEGER NOT NULL, id_plat INTEGER NOT NULL, quantite INTEGER NOT NULL)');
+        $db->exec('CREATE TABLE commande_ligne (id INTEGER PRIMARY KEY AUTOINCREMENT, id_commande INTEGER NOT NULL, id_plat INTEGER NOT NULL, quantite INTEGER NOT NULL, prix_unitaire INTEGER NOT NULL)');
 
         return $db;
     }
