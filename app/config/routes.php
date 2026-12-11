@@ -92,6 +92,7 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->post('/gestionnaire/plats/modifier/@id:[0-9]+', [PlatController::class, 'pageUpdate'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/plats/supprimer/@id:[0-9]+', [PlatController::class, 'pageDelete'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/categories', [CategorieController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
+        $router->get('/gestionnaire/clients', [ClientController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageCreate'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageStore'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/categories/modifier/@id:[0-9]+', [CategorieController::class, 'pageEdit'])->addMiddleware($managerRoleGuard);

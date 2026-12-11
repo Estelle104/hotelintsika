@@ -152,19 +152,21 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 | Connexion avec mot de passe haché | [ ] | 08-12-2026 | ETU004219 + ETU004185 |
 | Déconnexion | [x] | 08-12-2026 | ETU004185 + ETU004219 |
 | Protection des pages selon le rôle | [x] | 08-12-2026 |  ETU004185 + ETU004219  |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Contrôle des droits sur chaque route | [x] | 08-11-26 | ETU004185 + ETU004219 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+Utilisateur non connecté redirigé vers `/login`.
+
+Utilisateur avec rôle insuffisant => Accès interdit : vous n’avez pas les permissions nécessaires.
 
 ---
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
+- [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+- [x] Messages de succès et d'erreur présents
+- [x] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
 **Décisions de design prises (couleurs, polices, composants) :** …
@@ -174,9 +176,9 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 ## Étape 9 : Jalon de fin de séance
 
 - [x] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
+- [x] `README` expliquant comment installer et lancer le projet
+- [x] Base SQLite créée par script
+- [x] Liste des clients affichée depuis la base
 
 **Adresse du dernier commit : …**
 
