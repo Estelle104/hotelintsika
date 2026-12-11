@@ -24,14 +24,14 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Organisation du binôme | À faire | … |
-| 2 | Environnement installé | À faire | … |
-| 3 | Premier « Hello » avec Flight | À faire | … |
-| 4 | Cahier des charges lu et note de recherche commencée | À faire | … |
-| 5 | Modèle de données et base SQLite | À faire | … |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | À faire | … |
-| 8 | Maquettes et retours visuels | À faire | … |
-| 9 | Jalon de fin de séance | À faire | … |
+| 2 | Environnement installé | Terminé | 08-11-26 |
+| 3 | Premier « Hello » avec Flight | Terminé | 08-11-26 |
+| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 08-11-26 |
+| 5 | Modèle de données et base SQLite | Terminé | 08-11-26 |
+| 6 | Première entité de bout en bout (clients) | Terminé | 08-11-26 |
+| 7 | Authentification et rôles | Terminé | 08-11-26 |
+| 8 | Maquettes et retours visuels | Terminé | 08-11-26 |
+| 9 | Jalon de fin de séance | Terminé | 08-11-26 |
 
 ---
 
@@ -45,7 +45,8 @@
 **Répartition du travail pour cette étape :** …
 ```
 Estelle104 : Creation du depot Git , partage 
-AndryKT: gitignore , initialisation de flight 
+AndryKT: gitignore , initialisation de flight
+Conception + visuel ensemble  
 ```
 **Difficultés rencontrées :** …
 ```
@@ -104,7 +105,13 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| … | … | … |
+| Où valider les données ? Comment éviter le double envoi ? | Il faut vailder les données dans les controllers. On évite le double envoi grace à CSRF. Avec  le CSRF, on evite le double envoi parce que lorsque on envoie un formulaire, il y a un message caché envoyépar le CSRF, et ce message est unique par envoie de formulaire, donc si on clique 2 fois le boutton "envoyer", cela ne marchera pas parce qe le CSRF est le meme du precedent | Connaissance d'ici à l ecole + validation IA |
+|Suppression logique ou définitive ? Que devient une donnée liée ? | ON a utilisé une suppresion logique. Donc, on a juste changé l etat du donnée au lieu de faire vraiment "delete". Une donnée lié reste dans la base de donnée mais ne doit plus etre traité avec d autres traitement, comme par exemple acheter un produit supprimé logiquement| Connaissance d'ici à l ecole et ce qu on a fait dans le projet|
+|Quels indicateurs pour ce métier ? Quel graphique pour quelle donnée ?| Indicateurs: commandes, CA, panier moyen, articles vendus. On a 3 graphiques: nombre de tous les commandes pour Lundi à Dimanche (pour savoir quels jours de la semaine on vent le plus), chiffre d affaire pour ces 5 derniers mois, quantite vendue pour les 5 produits les plus vendues. Tous ces statistiques sont en diagramme en bâton | Connaissance d'ici à l ecole et ce qu on a fait dans le projet |
+|Quelles modifications demandent une vérification supplémentaire ? | Le changement de mot de passe. Parce que sinon, tout le monde peux modifier le mot de passe d'un utilisateur meme si ce n est pas son compte. Le moyen sûr est donc de confirmer en demandant l'ancien mot d epasse de l'utilsateur| Connaissance generale et d ici à l ecole |
+| Quels états prévoir pour chaque écran ? Comment présenter une erreur sans détail technique ? | 
+Rédiger
+
 
 ---
 
@@ -129,13 +136,13 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Liste | [x] | 08-11-26 | ETU004185 , ETU004219 |
+| Pagination | [x] | 11-11-26 | ETU004219 |
+| Détail | [x] | 11-11-26 | ETU004185 , ETU004219 |
+| Page 404 pour un identifiant inexistant | [x] | 11-11-26 | ETU004185 , ETU004219 |
+| Formulaire de création avec validation côté serveur | [x] | 08-11-26 | ETU004185 , ETU004219 |
+| Modification | [x] | 08-11-26 | ETU004185 , ETU004219 |
+| Suppression avec confirmation | [x] | 11-11-26 | ETU004185 , ETU004219 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
@@ -151,19 +158,21 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 | Connexion avec mot de passe haché | [ ] | 08-12-2026 | ETU004219 + ETU004185 |
 | Déconnexion | [x] | 08-12-2026 | ETU004185 + ETU004219 |
 | Protection des pages selon le rôle | [x] | 08-12-2026 |  ETU004185 + ETU004219  |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Contrôle des droits sur chaque route | [x] | 08-11-26 | ETU004185 + ETU004219 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+Utilisateur non connecté redirigé vers `/login`.
+
+Utilisateur avec rôle insuffisant => Accès interdit : vous n’avez pas les permissions nécessaires.
 
 ---
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
+- [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+- [x] Messages de succès et d'erreur présents
+- [x] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
 **Décisions de design prises (couleurs, polices, composants) :** …
@@ -173,9 +182,9 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 ## Étape 9 : Jalon de fin de séance
 
 - [x] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
+- [x] `README` expliquant comment installer et lancer le projet
+- [x] Base SQLite créée par script
+- [x] Liste des clients affichée depuis la base
 
 **Adresse du dernier commit : …**
 
@@ -187,7 +196,8 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 08-12-2026 | 1j | Mise en place de FlightPHP, conception du cahier des charges et de la base SQLite, ajout de l’authentification, des rôles, des contrôleurs clients, plats et catégories. | Finaliser les interfaces gestionnaire, ajouter les paginations, compléter les tests et le tableau de bord. | Aucun blocage majeur ; lenteur de connexion. |
+| 11-12-2026 | 30mn | Ajout de la confirmation de suppression des plats et affichage de la liste des clients depuis la base dans l’espace gestionnaire. Vérification avec les tests PHPUnit. | Ajouter la pagination sur les listes restantes et compléter les fonctionnalités prévues dans le cahier des charges. | Aucun blocage majeur |
 
 ---
 
@@ -202,10 +212,11 @@ Une ligne par séance de travail.
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Mise en place de FlightPHP, base SQLite, authentification, les rôles et la protection des routes.  Fonctionnalite : gestion des plats, catégories, clients, panier, commandes, paiements et caisses.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Recommencer le projet de zero car au deut on a choisit un projet qui ne correspondait pas du tout a l'attente dans la partie 2 du .md alors on a du recommence d'ou notre retard ; l'intergration du front avec le back a ete plus difficile a mettre en place.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Nous avons appris qu’une requête du navigateur est associée à une route, puis à un contrôleur. Les données peuvent être envoyées avec des formulaires GET, POST, PUT ou DELETE. Controller : appel les model ou service necessaire,et les models verifie la validation des donnees puis appel la base de donnees 
+Dans notre projet actuel , nous avons commis l'erreur de ne pas suivre cela ,donc dans controller actuellement c'est le bazzar.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l’enseignant :** 

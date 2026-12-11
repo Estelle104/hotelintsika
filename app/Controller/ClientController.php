@@ -154,6 +154,28 @@ class ClientController
     }
 
     /**
+     * GET /gestionnaire/clients
+     * Affiche les clients actifs dans l'espace gestionnaire.
+     */
+    public function pageIndex(): void
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, nom, telephone, email, adresse, cree_le
+             FROM client
+             WHERE supprime_le IS NULL
+             ORDER BY id DESC'
+        );
+        $stmt->execute();
+
+        $this->app->render('gestionnaire/clients/index', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'activePage' => 'clients',
+            'clients' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'csrfToken' => (string) $this->session->get('catalogue_csrf_token'),
+        ]);
+    }
+
+    /**
      * GET /clients/@id
      * Affiche un client.
      */
@@ -441,4 +463,5 @@ class ClientController
             'message' => 'Client supprimé définitivement.'
         ]);
     }
+}
 }

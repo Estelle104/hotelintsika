@@ -937,3 +937,4 @@ class PlatController
         $this->app->json(['success' => true, 'message' => 'Plat supprimé définitivement.']);
     }
 }
+}

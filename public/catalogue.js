@@ -85,6 +85,7 @@ document.addEventListener('submit', async (event) => {
         if (submitButton instanceof HTMLButtonElement) {
             submitButton.disabled = true;
         }
+    if (!form.dataset.apiMethod || !form.dataset.apiUrl) {
         return;
     }
 

@@ -98,6 +98,7 @@ $router->group('', function (Router $router) use ($app, $session) {
         // Suppression definitive : administrateur uniquement (garde + controleur).
         $router->post('/gestionnaire/plats/supprimer-definitivement/@id:[0-9]+', [PlatController::class, 'pageDeleteDefinitive'])->addMiddleware($adminRoleGuard);
         $router->get('/gestionnaire/categories', [CategorieController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
+        $router->get('/gestionnaire/clients', [ClientController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageCreate'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageStore'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/categories/modifier/@id:[0-9]+', [CategorieController::class, 'pageEdit'])->addMiddleware($managerRoleGuard);

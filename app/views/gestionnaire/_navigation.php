@@ -8,6 +8,7 @@
         <a href="<?= $baseUrl ?>gestionnaire/plats"<?= ($activePage ?? '') === 'plats' ? ' aria-current="page"' : '' ?>>Plats et prix</a>
         <a href="<?= $baseUrl ?>gestionnaire/categories"<?= ($activePage ?? '') === 'categories' ? ' aria-current="page"' : '' ?>>Catégories</a>
         <a href="<?= $baseUrl ?>profil">Profil</a>
+        <a href="<?= $baseUrl ?>gestionnaire/clients"<?= ($activePage ?? '') === 'clients' ? ' aria-current="page"' : '' ?>>Clients</a>
         <form action="<?= $baseUrl ?>logout" method="post" class="form-deconnexion">
             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
             <button type="submit">Se déconnecter</button>

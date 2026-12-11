@@ -16,6 +16,7 @@ $estAdministrateur = !empty($estAdministrateur);
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $baseUrl ?>style.css">
+    <script src="<?= $baseUrl ?>catalogue.js" nonce="<?= $cspNonce ?>" defer></script>
 </head>
 <body>
     <div class="appli">
@@ -91,6 +92,7 @@ $estAdministrateur = !empty($estAdministrateur);
                                         <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/plats/modifier/<?= (int) $plat['id'] ?>">Modifier</a>
                                         <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post"
                                             data-confirm="Supprimer ce plat ? Il disparaitra des listes et des paniers, mais restera dans l’historique des commandes.">
+                                        <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post" data-confirm="Êtes-vous sûr de vouloir supprimer ce plat ?">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <button class="btn danger petit" type="submit">Supprimer</button>
                                         </form>
