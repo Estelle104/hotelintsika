@@ -182,36 +182,35 @@
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
-- [ ] Affichage correct sur téléphone
-- [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
+- [x] Affichage correct sur téléphone
+- [x] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**
 
-…
-
+C'est plus ou moins facile a utiliser sauf que lorsd de l'ajoout du panier , les valeurs ne sont pas mis a jour mais reste 0 
 ---
 
 ## Étape 10 : Jalon final et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
 - [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Maquettes et charte ajoutées au dépôt
+- [x] Maquettes et charte ajoutées au dépôt
 - [ ] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
+- [x] S'inscrire, puis se connecter
 - [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
-- [ ] Créer une commande de deux lignes pour ce client
-- [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
-- [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
-- [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
-- [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
-- [ ] Changer son mot de passe en saisissant l'ancien
+- [x] Créer une commande de deux lignes pour ce client
+- [x] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
+- [x] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
+- [x] Supprimer un élément avec confirmation et vérifier le comportement des données liées
+- [x] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
+- [x] Changer son mot de passe en saisissant l'ancien
 
 **Adresse du dernier commit : …**
 
@@ -223,15 +222,19 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Analyse du projet | ChatGPT/Codex | Examiner la structure du projet, les routes, les contrôleurs, les vues et l’état d’avancement. | Comparaison avec les fichiers du dépôt et les tests existants. | Identification des fonctionnalités terminées, partielles et restantes. |
+| Étape 8 — retours utilisateur | ChatGPT/Codex | Vérifier la présence des messages de succès, des erreurs, des listes vides et des retours après action. | Recherche dans les vues, contrôleurs et `public/catalogue.js`. | État d’avancement corrigé et éléments manquants identifiés. |
+| Gestionnaire — suppression des plats | ChatGPT/Codex | Ajouter une confirmation avant la suppression d’un plat. | Tests PHPUnit exécutés : 49 tests réussis. Vérification du formulaire et de la politique CSP. | Ajout de la confirmation dans la vue et du traitement JavaScript associé. |
+| Gestionnaire — liste des clients | ChatGPT/Codex | Afficher les clients enregistrés depuis la base SQLite. | Vérification de la requête SQL, de la route et des tests PHPUnit. | Ajout de la page `/gestionnaire/clients`, de la vue et du lien de navigation. |
+| Documentation finale | ChatGPT/Codex | Verifier le README et le bilan des binomes. | Relecture des fichiers et comparaison avec les fonctionnalités du dépôt. | Mise à jour de `README.md` et des fichiers Markdown d’avancement. |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Une proposition initiale indiquait que certains éléments étaient entièrement terminés alors que le code montrait seulement une implémentation partielle, notamment le contrôle des droits sur toutes les routes et la vérification du contraste. Cela a été repéré en recherchant les routes, les middlewares, les vues et les fichiers de migration au lieu de se baser uniquement sur les cases cochées.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+Nous avons compris qu’une interface peut afficher un total ou un message, mais que la valeur importante doit être recalculée et contrôlée côté serveur. De la même manière, une route protégée par la connexion n’est pas forcément réservée au bon rôle : il faut vérifier le middleware appliqué à chaque route.
 
 ---
 
