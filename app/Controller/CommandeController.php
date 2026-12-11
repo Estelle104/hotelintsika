@@ -59,6 +59,86 @@ class CommandeController
         return (int) $this->session->get('utilisateur_role') === UserRole::CLIENT;
     }
 
+    private function estAdministrateur(): bool
+    {
+        return UserRole::isAdmin((int) $this->session->get('utilisateur_role'));
+    }
+
+    /**
+     * @param array<string,string> $erreurs
+     */
+    private function repondreErreurs(array $erreurs, int $status = 400): void
+    {
+        $premier = reset($erreurs);
+
+        $this->app->json([
+            'success' => false,
+            'message' => $premier !== false ? $premier : 'Données invalides.',
+            'erreurs' => $erreurs,
+        ], $status);
+    }
+
+    private function verifierJetonCsrfForm(): bool
+    {
+        $submittedToken = $this->app->request()->data->csrf_token ?? null;
+        $token = is_string($submittedToken) ? $submittedToken : '';
+        $expected = $this->session->get('commande_csrf_token');
+
+        if (is_string($expected) && $expected !== '' && hash_equals($expected, $token)) {
+            return true;
+        }
+
+        $this->app->halt(403, 'Jeton CSRF invalide.');
+        return false;
+    }
+
+    private function commandePossedeUnPaiement(int $idCommande): bool
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM paiement WHERE id_commande = ?');
+        $stmt->execute([$idCommande]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Messages de retour des pages apres suppression (statut en requete).
+     *
+     * @return array<string,string>
+     */
+    private function messagesSuppression(): array
+    {
+        return [
+            'deleted' => 'Commande supprimée.',
+            'deleted_definitif' => 'Commande supprimée définitivement.',
+            'missing' => 'Commande introuvable.',
+            'used' => 'Cette commande ne peut pas être supprimée car un paiement est enregistré.',
+            'forbidden' => 'Suppression définitive réservée à l’administrateur.',
+        ];
+    }
+
+    private function supprimerDefinitivementLaCommande(int $idCommande): void
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $lignes = $this->db->prepare('DELETE FROM commande_ligne WHERE id_commande = ?');
+            $lignes->execute([$idCommande]);
+
+            $historique = $this->db->prepare('DELETE FROM histo_commande WHERE id_commande = ?');
+            $historique->execute([$idCommande]);
+
+            $stmt = $this->db->prepare('DELETE FROM commande WHERE id = ?');
+            $stmt->execute([$idCommande]);
+
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     /**
      * Récupère le client associé à l'utilisateur connecté.
      */
@@ -126,6 +206,43 @@ class CommandeController
         return $libelles[$cle] ?? (string) $statut;
     }
 
+    /**
+     * Transitions de statut autorisées (contrôlées côté serveur).
+     * LIVREE et ANNULEE sont des états terminaux.
+     *
+     * @return array<int,string>
+     */
+    private function transitionsAutorisees(?string $statutActuel): array
+    {
+        $transitions = [
+            'EN_ATTENTE' => ['CONFIRMEE', 'ANNULEE'],
+            'CONFIRMEE' => ['EN_PREPARATION', 'ANNULEE'],
+            'EN_PREPARATION' => ['PRETE', 'ANNULEE'],
+            'PRETE' => ['EN_LIVRAISON', 'LIVREE', 'ANNULEE'],
+            'EN_LIVRAISON' => ['LIVREE'],
+            'LIVREE' => [],
+            'ANNULEE' => [],
+        ];
+
+        $cle = strtoupper(str_replace(' ', '_', (string) $statutActuel));
+
+        return $transitions[$cle] ?? $transitions['EN_ATTENTE'];
+    }
+
+    /** Valide une date de filtre au format AAAA-MM-JJ, sinon retourne ''. */
+    private function lireDateFiltre(string $valeur): string
+    {
+        $valeur = trim($valeur);
+
+        if ($valeur === '') {
+            return '';
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur);
+
+        return $date !== false && $date->format('Y-m-d') === $valeur ? $valeur : '';
+    }
+
     private function libelleModeLivraison(?string $mode): string
     {
         $libelles = [
@@ -184,7 +301,39 @@ class CommandeController
             return;
         }
 
-        $stmt = $this->db->query(
+        // Filtres : statut (liste blanche), période et recherche client.
+        $requete = $this->app->request()->query;
+        $statutFiltre = is_string($requete->statut ?? null) ? trim($requete->statut) : '';
+        $statutsConnus = ['EN_ATTENTE', 'CONFIRMEE', 'EN_PREPARATION', 'PRETE', 'EN_LIVRAISON', 'LIVREE', 'ANNULEE'];
+        if (!in_array($statutFiltre, $statutsConnus, true)) {
+            $statutFiltre = '';
+        }
+        $dateDu = $this->lireDateFiltre(is_string($requete->du ?? null) ? $requete->du : '');
+        $dateAu = $this->lireDateFiltre(is_string($requete->au ?? null) ? $requete->au : '');
+        $recherche = is_string($requete->q ?? null) ? trim($requete->q) : '';
+        $statusSuppression = is_string($requete->status ?? null) ? $requete->status : '';
+
+        $conditions = ['c.supprime_le IS NULL'];
+        $params = [];
+
+        if ($statutFiltre !== '') {
+            $conditions[] = 'COALESCE(s.libelle, \'\') = ?';
+            $params[] = $statutFiltre;
+        }
+        if ($dateDu !== '') {
+            $conditions[] = 'c.date_commande >= ?';
+            $params[] = $dateDu . ' 00:00:00';
+        }
+        if ($dateAu !== '') {
+            $conditions[] = 'c.date_commande < ?';
+            $params[] = gmdate('Y-m-d H:i:s', (int) strtotime($dateAu . ' +1 day'));
+        }
+        if ($recherche !== '') {
+            $conditions[] = 'cl.nom LIKE ?';
+            $params[] = '%' . $recherche . '%';
+        }
+
+        $stmt = $this->db->prepare(
             'SELECT c.id, c.date_commande, c.montant_total,
                     cl.nom AS nom_client, s.libelle AS statut,
                     ml.libelle AS mode_livraison
@@ -192,13 +341,10 @@ class CommandeController
              INNER JOIN client cl ON cl.id = c.id_client
              LEFT JOIN statut s ON s.id = c.id_statut
              LEFT JOIN mode_livraison ml ON ml.id = c.mode_livraison
-             WHERE c.supprime_le IS NULL
+             WHERE ' . implode(' AND ', $conditions) . '
              ORDER BY c.date_commande DESC'
         );
-        if ($stmt === false) {
-            throw new RuntimeException('Impossible de charger les commandes.');
-        }
-
+        $stmt->execute($params);
         $commandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($commandes as &$commande) {
             $commande['statut_affiche'] = $this->libelleStatut($commande['statut'] ?? null);
@@ -210,6 +356,14 @@ class CommandeController
             'baseUrl' => $this->baseUrl(),
             'commandes' => $commandes,
             'csrfToken' => $this->obtenirJetonCsrf(),
+            'filtres' => [
+                'statut' => $statutFiltre,
+                'du' => $dateDu,
+                'au' => $dateAu,
+                'q' => $recherche,
+                'statuts' => $statutsConnus,
+            ],
+            'message' => $this->messagesSuppression()[$statusSuppression] ?? '',
         ]);
     }
 
@@ -269,9 +423,12 @@ class CommandeController
         $lignes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $stmt = $this->db->prepare(
-            'SELECT h.daty, s.libelle AS statut
+            'SELECT h.daty, s.libelle AS statut, a.libelle AS ancien_statut,
+                    u.nom AS modifie_par
              FROM histo_commande h
              INNER JOIN statut s ON s.id = h.id_statut
+             LEFT JOIN statut a ON a.id = h.ancien_statut_id
+             LEFT JOIN utilisateur u ON u.id = h.id_utilisateur
              WHERE h.id_commande = ?
              ORDER BY h.daty, h.id'
         );
@@ -279,6 +436,9 @@ class CommandeController
         $historique = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($historique as &$evenement) {
             $evenement['statut_affiche'] = $this->libelleStatut($evenement['statut'] ?? null);
+            $evenement['ancien_statut_affiche'] = ($evenement['ancien_statut'] ?? null) !== null
+                ? $this->libelleStatut((string) $evenement['ancien_statut'])
+                : null;
         }
         unset($evenement);
 
@@ -291,7 +451,15 @@ class CommandeController
             'cspNonce' => (string) $this->app->get('csp_nonce'),
             'statutAffiche' => $this->libelleStatut($commande['statut'] ?? null),
             'modeAffiche' => $this->libelleModeLivraison($commande['mode_livraison'] ?? null),
-            'statuts' => ['CONFIRMEE', 'EN_PREPARATION', 'PRETE', 'EN_LIVRAISON', 'LIVREE', 'ANNULEE'],
+            'statuts' => $this->transitionsAutorisees(
+                is_string($commande['statut'] ?? null) ? $commande['statut'] : null
+            ),
+            'estAdministrateur' => $this->estAdministrateur(),
+            'message' => $this->messagesSuppression()[
+                is_string($this->app->request()->query->status ?? null)
+                    ? $this->app->request()->query->status
+                    : ''
+            ] ?? '',
         ];
         $vue = $estGestionnaire ? 'gestionnaire/commandes/show' : 'client/commandes/show';
 
@@ -374,14 +542,24 @@ class CommandeController
         $modeLivraison = is_string($modeValue) ? trim($modeValue) : '';
         $adresse = is_string($adresseValue) ? trim($adresseValue) : '';
 
-        if (
-            !in_array($modeLivraison, ['SUR_PLACE', 'A_EMPORTER', 'LIVRAISON'], true)
-            || ($modeLivraison === 'LIVRAISON' && $adresse === '')
-            || strlen($adresse) > 255
-        ) {
+        /** @var array<string,string> $erreurs */
+        $erreurs = [];
+
+        if (!in_array($modeLivraison, ['SUR_PLACE', 'A_EMPORTER', 'LIVRAISON'], true)) {
+            $erreurs['mode_livraison'] = 'Choisissez un mode de réception valide.';
+        }
+
+        if ($modeLivraison === 'LIVRAISON' && $adresse === '') {
+            $erreurs['adresse_livraison'] = 'L’adresse de livraison est obligatoire pour une livraison.';
+        } elseif (strlen($adresse) > 255) {
+            $erreurs['adresse_livraison'] = 'L’adresse de livraison doit contenir au plus 255 caractères.';
+        }
+
+        if ($erreurs !== []) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Choisissez un mode valide et renseignez une adresse pour la livraison.'
+                'message' => 'Choisissez un mode valide et renseignez une adresse pour la livraison.',
+                'erreurs' => $erreurs,
             ], 400);
 
             return;
@@ -481,11 +659,11 @@ class CommandeController
 
             // Enregistrer le statut initial dans l'historique.
             $historique = $this->db->prepare(
-                'INSERT INTO histo_commande (id_commande, id_statut)
-                 VALUES (?, ?)'
+                'INSERT INTO histo_commande (id_commande, id_statut, ancien_statut_id, id_utilisateur)
+                 VALUES (?, ?, NULL, ?)'
             );
 
-            $historique->execute([$idCommande, $idStatut]);
+            $historique->execute([$idCommande, $idStatut, $utilisateurId]);
 
             // Vider le panier après la création réussie.
             $vider = $this->db->prepare(
@@ -717,26 +895,42 @@ class CommandeController
         $libelle = is_string($libelleValue) ? trim($libelleValue) : '';
 
         if (!in_array($libelle, ['CONFIRMEE', 'EN_PREPARATION', 'PRETE', 'EN_LIVRAISON', 'LIVREE', 'ANNULEE'], true)) {
-            $this->app->json([
-                'success' => false,
-                'message' => 'Le statut sélectionné est invalide.'
-            ], 400);
+            $this->repondreErreurs(['libelle' => 'Le statut sélectionné est invalide.']);
 
             return;
         }
 
         $check = $this->db->prepare(
-            'SELECT id FROM commande
-             WHERE id = ? AND supprime_le IS NULL'
+            'SELECT c.id_statut, s.libelle AS statut_actuel
+             FROM commande c
+             LEFT JOIN statut s ON s.id = c.id_statut
+             WHERE c.id = ? AND c.supprime_le IS NULL'
         );
 
         $check->execute([$id]);
+        $commandeActuelle = $check->fetch(PDO::FETCH_ASSOC);
 
-        if (!$check->fetch()) {
+        if (!$commandeActuelle) {
             $this->app->json([
                 'success' => false,
                 'message' => 'Commande introuvable.'
             ], 404);
+
+            return;
+        }
+
+        $statutActuel = is_string($commandeActuelle['statut_actuel'] ?? null)
+            ? $commandeActuelle['statut_actuel']
+            : 'EN_ATTENTE';
+        $ancienIdStatut = $commandeActuelle['id_statut'] !== null
+            ? (int) $commandeActuelle['id_statut']
+            : null;
+
+        if (!in_array($libelle, $this->transitionsAutorisees($statutActuel), true)) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Transition interdite : ' . $statutActuel . ' → ' . $libelle . '.'
+            ], 400);
 
             return;
         }
@@ -753,11 +947,11 @@ class CommandeController
             $update->execute([$idStatut, $id]);
 
             $historique = $this->db->prepare(
-                'INSERT INTO histo_commande (id_commande, id_statut)
-                 VALUES (?, ?)'
+                'INSERT INTO histo_commande (id_commande, id_statut, ancien_statut_id, id_utilisateur)
+                 VALUES (?, ?, ?, ?)'
             );
 
-            $historique->execute([$id, $idStatut]);
+            $historique->execute([$id, $idStatut, $ancienIdStatut, $utilisateurId]);
 
             $this->db->commit();
 
@@ -843,9 +1037,13 @@ class CommandeController
             'SELECT
                 h.id,
                 h.daty,
-                s.libelle AS statut
+                s.libelle AS statut,
+                a.libelle AS ancien_statut,
+                u.nom AS modifie_par
              FROM histo_commande h
              INNER JOIN statut s ON s.id = h.id_statut
+             LEFT JOIN statut a ON a.id = h.ancien_statut_id
+             LEFT JOIN utilisateur u ON u.id = h.id_utilisateur
              WHERE h.id_commande = ?
              ORDER BY h.daty ASC, h.id ASC'
         );
@@ -856,5 +1054,218 @@ class CommandeController
             'success' => true,
             'historique' => $stmt->fetchAll(PDO::FETCH_ASSOC)
         ]);
+    }
+
+    /**
+     * DELETE /commandes/@id
+     * Suppression logique (supprime_le / deleted_at) : par le client
+     * proprietaire ou un gestionnaire/administrateur. Bloquee si un
+     * paiement est enregistre pour la commande (piece comptable).
+     */
+    public function supprimer(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant de commande invalide.'
+            ], 400);
+            return;
+        }
+
+        $utilisateurId = $this->utilisateurConnecte();
+
+        if ($utilisateurId === null) {
+            return;
+        }
+
+        if (!$this->estGestionnaire() && !$this->estClient()) {
+            $this->app->json(['success' => false, 'message' => 'Accès interdit.'], 403);
+            return;
+        }
+
+        if (!$this->verifierJetonCsrf()) {
+            return;
+        }
+
+        $check = $this->db->prepare(
+            'SELECT id_client FROM commande WHERE id = ? AND supprime_le IS NULL'
+        );
+        $check->execute([$idCommande]);
+        $idClientCommande = $check->fetchColumn();
+
+        if (!$idClientCommande) {
+            $this->app->json(['success' => false, 'message' => 'Commande introuvable.'], 404);
+            return;
+        }
+
+        if (!$this->estGestionnaire() && $this->getClientId($utilisateurId) !== (int) $idClientCommande) {
+            $this->app->json(['success' => false, 'message' => 'Accès interdit à cette commande.'], 403);
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer cette commande : un paiement est enregistré.'
+            ], 409);
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE commande SET supprime_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL'
+        );
+        $stmt->execute([$idCommande]);
+
+        $this->app->json(['success' => true, 'message' => 'Commande supprimée.']);
+    }
+
+    /**
+     * DELETE /commandes/@id/definitif
+     * Suppression definitive : administrateur uniquement, bloquee si un
+     * paiement est enregistre. Les lignes et l'historique sont supprimes
+     * avec la commande (transaction).
+     */
+    public function supprimerDefinitivement(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Identifiant de commande invalide.'
+            ], 400);
+            return;
+        }
+
+        if ($this->utilisateurConnecte() === null) {
+            return;
+        }
+
+        if (!$this->verifierJetonCsrf()) {
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive réservée à l’administrateur.'
+            ], 403);
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT id FROM commande WHERE id = ?');
+        $check->execute([$idCommande]);
+
+        if (!$check->fetch()) {
+            $this->app->json(['success' => false, 'message' => 'Commande introuvable.'], 404);
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer définitivement cette commande : un paiement est enregistré.'
+            ], 409);
+            return;
+        }
+
+        try {
+            $this->supprimerDefinitivementLaCommande($idCommande);
+        } catch (Throwable $e) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer définitivement cette commande.'
+            ], 500);
+            return;
+        }
+
+        $this->app->json(['success' => true, 'message' => 'Commande supprimée définitivement.']);
+    }
+
+    /**
+     * POST /gestionnaire/commandes/supprimer/@id (formulaire)
+     * Suppression logique par un gestionnaire/administrateur.
+     */
+    public function pageDelete(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->halt(400, 'Identifiant de commande invalide.');
+            return;
+        }
+
+        if (!$this->estGestionnaire()) {
+            $this->app->halt(403, 'Accès réservé aux gestionnaires.');
+            return;
+        }
+
+        if (!$this->verifierJetonCsrfForm()) {
+            return;
+        }
+
+        $check = $this->db->prepare(
+            'SELECT id FROM commande WHERE id = ? AND supprime_le IS NULL'
+        );
+        $check->execute([$idCommande]);
+
+        if (!$check->fetch()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=missing');
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->redirect(
+                $this->baseUrl() . 'gestionnaire/commandes/' . $idCommande . '?status=used'
+            );
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE commande SET supprime_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL'
+        );
+        $stmt->execute([$idCommande]);
+
+        $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=deleted');
+    }
+
+    /**
+     * POST /gestionnaire/commandes/supprimer-definitivement/@id (formulaire)
+     * Administrateur uniquement (route protegee + verification ici).
+     */
+    public function pageDeleteDefinitive(string $id): void
+    {
+        $idCommande = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCommande === false || $idCommande <= 0) {
+            $this->app->halt(400, 'Identifiant de commande invalide.');
+            return;
+        }
+
+        if (!$this->verifierJetonCsrfForm()) {
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=forbidden');
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT id FROM commande WHERE id = ?');
+        $check->execute([$idCommande]);
+
+        if (!$check->fetch()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=missing');
+            return;
+        }
+
+        if ($this->commandePossedeUnPaiement($idCommande)) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=used');
+            return;
+        }
+
+        $this->supprimerDefinitivementLaCommande($idCommande);
+
+        $this->app->redirect($this->baseUrl() . 'gestionnaire/commandes?status=deleted_definitif');
     }
 }

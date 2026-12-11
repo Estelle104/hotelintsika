@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Estelle104 |
+| ETU 1 (numéro étudiant du membre 1) | ETU004185 |
+| Membre 2 (nom, prénom) | AndryKT |
+| ETU 2 (numéro étudiant du membre 2) | ETU004219 |
+| Contexte choisi (gargote, papeterie, autre) | gargote |
+| Nom du projet | hotelintsika |
+| Adresse du dépôt Git | http://github.com/Estelle104/hotelintsika |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -37,7 +37,7 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
+| 2 | Vérification de l'adresse e-mail | Terminé | 08-12-26 |
 | 3 | Journal des actions sensibles | À faire | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |

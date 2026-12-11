@@ -57,6 +57,77 @@ class ClientController
         return true;
     }
 
+    private function estAdministrateur(): bool
+    {
+        return UserRole::isAdmin((int) $this->session->get('utilisateur_role'));
+    }
+
+    private function verifierJetonCsrfApi(): bool
+    {
+        $token = \flight\net\Request::getHeader('X-CSRF-Token');
+        $expected = $this->session->get('catalogue_csrf_token');
+
+        if (is_string($expected) && $expected !== '' && hash_equals($expected, $token)) {
+            return true;
+        }
+
+        $this->app->json(['success' => false, 'message' => 'Jeton CSRF invalide.'], 403);
+        return false;
+    }
+
+    private static function longueur(string $valeur): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($valeur) : strlen($valeur);
+    }
+
+    /**
+     * @return array<string,string> erreurs par champ (vide = valide)
+     */
+    private function erreursClient(string $nom, string $telephone, string $email, string $adresse): array
+    {
+        $erreurs = [];
+
+        if ($nom === '') {
+            $erreurs['nom'] = 'Le nom du client est obligatoire.';
+        } elseif (self::longueur($nom) > 100) {
+            $erreurs['nom'] = 'Le nom du client doit contenir au plus 100 caractères.';
+        }
+
+        if (
+            $telephone !== ''
+            && (self::longueur($telephone) > 30 || !preg_match('/^[0-9+().\s-]+$/u', $telephone))
+        ) {
+            $erreurs['telephone'] = 'Le numéro de téléphone est invalide (30 caractères maximum).';
+        }
+
+        if (
+            $email !== ''
+            && (self::longueur($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL))
+        ) {
+            $erreurs['email'] = 'Adresse email invalide.';
+        }
+
+        if (self::longueur($adresse) > 255) {
+            $erreurs['adresse'] = 'L’adresse doit contenir au plus 255 caractères.';
+        }
+
+        return $erreurs;
+    }
+
+    /**
+     * @param array<string,string> $erreurs
+     */
+    private function repondreErreurs(array $erreurs, int $status = 400): void
+    {
+        $premier = reset($erreurs);
+
+        $this->app->json([
+            'success' => false,
+            'message' => $premier !== false ? $premier : 'Données invalides.',
+            'erreurs' => $erreurs,
+        ], $status);
+    }
+
     /**
      * GET /clients
      * Liste tous les clients actifs.
@@ -157,12 +228,10 @@ class ClientController
         $email = trim((string) ($data->email ?? ''));
         $adresse = trim((string) ($data->adresse ?? ''));
 
-        if ($nom === '') {
-            $this->app->json([
-                'success' => false,
-                'message' => 'Le nom du client est obligatoire.'
-            ], 400);
+        $erreurs = $this->erreursClient($nom, $telephone, $email, $adresse);
 
+        if ($erreurs !== []) {
+            $this->repondreErreurs($erreurs);
             return;
         }
 
@@ -190,7 +259,8 @@ class ClientController
         } catch (PDOException $e) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Impossible d’ajouter le client. Vérifiez notamment son numéro de téléphone.'
+                'message' => 'Impossible d’ajouter le client. Vérifiez notamment son numéro de téléphone.',
+                'erreurs' => ['telephone' => 'Ce numéro de téléphone est peut-être déjà utilisé.']
             ], 409);
         }
     }
@@ -213,12 +283,10 @@ class ClientController
         $email = trim((string) ($data->email ?? ''));
         $adresse = trim((string) ($data->adresse ?? ''));
 
-        if ($nom === '') {
-            $this->app->json([
-                'success' => false,
-                'message' => 'Le nom du client est obligatoire.'
-            ], 400);
+        $erreurs = $this->erreursClient($nom, $telephone, $email, $adresse);
 
+        if ($erreurs !== []) {
+            $this->repondreErreurs($erreurs);
             return;
         }
 
@@ -261,18 +329,36 @@ class ClientController
         } catch (PDOException $e) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Impossible de modifier le client. Vérifiez notamment son numéro de téléphone.'
+                'message' => 'Impossible de modifier le client. Vérifiez notamment son numéro de téléphone.',
+                'erreurs' => ['telephone' => 'Ce numéro de téléphone est peut-être déjà utilisé.']
             ], 409);
         }
     }
 
     /**
      * DELETE /clients/@id
-     * Effectue une suppression logique.
+     * Effectue une suppression logique (supprime_le / deleted_at).
+     * Bloquee tant que le client possede une commande non supprimee :
+     * les commandes sont l'historique commercial du client. Les lignes
+     * de panier (donnees temporaires) sont retirees.
      */
     public function delete(int $id): void
     {
         if (!$this->verifierAcces()) {
+            return;
+        }
+
+        $check = $this->db->prepare(
+            'SELECT COUNT(*) FROM commande WHERE id_client = ? AND supprime_le IS NULL'
+        );
+        $check->execute([$id]);
+
+        if ((int) $check->fetchColumn() > 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer ce client : il possède des commandes.'
+            ], 409);
+
             return;
         }
 
@@ -293,9 +379,89 @@ class ClientController
             return;
         }
 
+        $panier = $this->db->prepare('DELETE FROM panier_ligne WHERE id_client = ?');
+        $panier->execute([$id]);
+
         $this->app->json([
             'success' => true,
             'message' => 'Client supprimé avec succès.'
         ]);
     }
+
+    /**
+     * DELETE /clients/@id/definitif
+     * Suppression definitive : administrateur uniquement, et seulement si
+     * le client n'a jamais passe de commande (meme supprimee logiquement).
+     */
+    public function deleteDefinitive(int $id): void
+    {
+        if (!$this->verifierAcces() || !$this->verifierJetonCsrfApi()) {
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive réservée à l’administrateur.'
+            ], 403);
+
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT id FROM client WHERE id = ?');
+        $check->execute([$id]);
+
+        if (!$check->fetch()) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Client introuvable.'
+            ], 404);
+
+            return;
+        }
+
+        $commandes = $this->db->prepare('SELECT COUNT(*) FROM commande WHERE id_client = ?');
+        $commandes->execute([$id]);
+
+        if ((int) $commandes->fetchColumn() > 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive impossible : ce client possède des commandes.'
+            ], 409);
+
+            return;
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $lignes = $this->db->prepare('DELETE FROM panier_ligne WHERE id_client = ?');
+            $lignes->execute([$id]);
+
+            $panier = $this->db->prepare('DELETE FROM panier WHERE id_client = ?');
+            $panier->execute([$id]);
+
+            $stmt = $this->db->prepare('DELETE FROM client WHERE id = ?');
+            $stmt->execute([$id]);
+
+            $this->db->commit();
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer définitivement ce client.'
+            ], 409);
+
+            return;
+        }
+
+        $this->app->json([
+            'success' => true,
+            'message' => 'Client supprimé définitivement.'
+        ]);
+    }
+}
 }

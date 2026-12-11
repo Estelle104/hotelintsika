@@ -69,4 +69,6 @@ footer{border-top:1px solid var(--trait);padding:22px 0;color:var(--gris);margin
 .auth .pied a{color:var(--vert);font-weight:700}
 .erreur{background:#f6d9d6;color:#7d1f19;border-radius:8px;padding:10px 12px;margin:12px 0}
 .erreur ul{padding-left:18px}
+.erreur-champ{color:#b3261e;font-size:.85rem;font-weight:600;margin-top:4px}
+input[aria-invalid="true"],select[aria-invalid="true"]{border-color:#b3261e}
 .champ-aide{font-size:.85rem;color:var(--gris);margin-top:4px}

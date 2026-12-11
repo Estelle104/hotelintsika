@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (user git) | Estelle104 |
+| ETU 1 (numéro étudiant du membre 1) | ETU004185 |
+| Membre 2 (user git) | AndryKT |
+| ETU 2 (numéro étudiant du membre 2) | ETU004219 |
+| Contexte choisi (gargote, papeterie, autre) | gargote |
+| Nom du projet | hotelintsika |
+| Adresse du dépôt Git |  http://github.com/Estelle104/hotelintsika |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 1 validé
 
-- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent
-- [ ] Les clients : liste, détail, création, modification et suppression avec confirmation
-- [ ] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
-- [ ] Le `README` permet de lancer le projet
+- [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
+- [x] Les rôles et la protection des routes fonctionnent
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [x] Le `README` permet de lancer le projet
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :** …
 
@@ -36,16 +36,16 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
-| 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
-| 5 | Suppression logique et suppression définitive | À faire | … |
-| 6 | Tableau de bord | À faire | … |
+| 1 | Produits et catégories | À faire | 08-12-26 |
+| 2 | Commandes et lignes de commande | À faire | 08-12-26 |
+| 3 | Tri, recherche et filtres | À faire | 08-12-26 |
+| 4 | Formulaires complets | À faire |  08-12-26 |
+| 5 | Suppression logique et suppression définitive | À faire |  11-12-26 |
+| 6 | Tableau de bord | À faire |  08-12-26 |
 | 7 | Profil et paramètres | À faire | … |
 | 8 | Navigation et retours à l'utilisateur | À faire | … |
-| 9 | Design finalisé | À faire | … |
-| 10 | Jalon final et démonstration | À faire | … |
+| 9 | Design finalisé | À faire |  09-12-26 |
+| 10 | Jalon final et démonstration | À faire |  10-12-26 |
 
 ---
 
@@ -53,11 +53,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Liste des produits avec leur catégorie | [x] |  08-12-26 | ETU004185, ETU004219 |
+| Détail d'un produit | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 08-12-26 | ETU004185, ETU004219 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -69,20 +69,22 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Création d'une commande avec plusieurs lignes | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 08-12-26 | ETU004185 |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 08-12-26 | ETU004219 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 08-12-26 | ETU004185, ETU004219 |
 | Annulation d'une commande par le gestionnaire | [ ] | … | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+- L’interface affiche le prix et le sous-total du panier.L’interface affiche le prix et le sous-total du panier. Le backend récupère les lignes du panier depuis la base de données.Pour chaque plat, il calcule : $prix * $quantite, Il additionne tous les sous-totaux,  le résultat est enregistré dans la colonne commande.montant_total
+- le prix est copié pour s'assurer que ca correspond bien a celui dans le produit et pour eviter que qlq un saisie manuellement et entre des prix bizarre
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
+
 
 …
 
@@ -92,11 +94,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] |11-12-26 | ETU004219 |
+| Recherche textuelle avec délai de déclenchement | [x] | 08-12-26 | ETU004185, ETU004219 |
+| Filtres (statut, date, catégorie) | [x] | 08-12-26 | ETU004185, ETU004219 |
 | Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Message clair quand aucun résultat ne correspond | [x] | 08-12-26 | ETU004185, ETU004219 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
@@ -108,29 +110,56 @@
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
-- [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Message d'erreur affiché près du champ concerné
+- [x] Saisie conservée après une erreur
+- [x] Protection contre le double envoi (bouton désactivé ou jeton)
+- [x] Validation côté serveur au moins aussi stricte que côté client
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Inscription (`POST /inscription`) | `nom` obligatoire ; `prenom` obligatoire ; nom+prénom  `email` obligatoire | Sous chaque champ : « Le nom est obligatoire », « Le prénom est obligatoire », « Nom et prénom réunis : 100 caractères maximum. », « Adresse email invalide », « Cette adresse email est déjà utilisée », « Le mot de passe doit contenir au moins 8 caractères » |
+| Connexion (`POST /login`) | `email` oblgatoire format valide ; `mdp` obligatoire. Identifiants inconnus/erreur de mot de passe non distingués. |  « Adresse email obligatoire. » / « Le mot de passe est obligatoire » / « Adresse email ou mot de passe incorrect » ;|
+| Plat, création et modification (page gestionnaire) | `nom` obligatoire ; `prix` entier > 0 ; `id_categorie` obligatoire et catégorie existante non supprimée ; `descriptions` ; `disponible` ∈ {0, 1} ;  (contrôlée par MIME réel) | Sous chaque champ, ex. « Le prix doit être un nombre entier supérieur à 0. », « La catégorie sélectionnée est introuvable. », « La photo ne doit pas dépasser 5 Mo. », « Format accepté : JPG, PNG ou WEBP. » |
+| Catégorie, création et modification (page gestionnaire) | `libelle` obligatoire, 1 à 50 caractères, unique | Sous `libelle` : « Le nom de la catégorie doit contenir de 1 à 50 caractères. » ou « Ce nom de catégorie est déjà utilisé. » |
+| Profil, informations (`POST /profil`) | `nom` obligatoire ; `email` obligatoire format valide et libre | Sous le champ (flash de session après redirection) : « Le nom est obligatoire. », « Veuillez saisir une adresse e-mail valide. », « Cet e-mail est déjà utilisé… » ; nom/e-mail saisis conservés |
+| Profil, mot de passe (`POST /profil/mot-de-passe`) | `ancien_mot_de_passe` vérifié contre le hash actuel ; `nouveau_mot_de_passe` ≥ 8 car. ; `confirmation_mot_de_passe` identique au nouveau | Sous le champ : « Votre ancien mot de passe est incorrect. », « Le nouveau mot de passe doit contenir au moins 8 caractères. », « La confirmation du nouveau mot de passe ne correspond pas. » (mots de passe jamais conservés) |
+| Quantité au panier (`POST /panier/lignes/@idPlat`, AJAX) | `quantite` entier entre 1 et 1000 ; plat existant, disponible et non supprimé | Sous la quantité : « La quantité doit être comprise entre 1 et 1000. » ; plat indisponible : message global « Plat introuvable ou indisponible. » |
+| Création de commande depuis le panier (`POST /commandes`, AJAX) | `mode_livraison` ∈ {SUR_PLACE, A_EMPORTER, LIVRAISON} ; si LIVRAISON, `adresse_livraison` obligatoire ; panier non vide, plats disponibles | Sous les champs : « Choisissez un mode de réception valide. », « L’adresse de livraison est obligatoire pour une livraison. » ; panier vide : message global « Votre panier est vide. » |
+| Changement de statut (`PUT /commandes/@id/statut`, AJAX) | `libelle` dans la liste des statuts et transition autorisée depuis le statut courant | Sous le statut : « Le statut sélectionné est invalide. » ; transition refusée : message global « Transition interdite : … » |
+| Disponibilité d’un plat (`PUT /plats/@id/disponibilite`, AJAX) | `disponible` ∈ {0, 1} | Sous le champ : « La disponibilité doit être 0 ou 1. » |
+| Suppression d’une commande par le client (page commande, AJAX `DELETE`) | Aucun champ : propriétaire uniquement, aucun paiement enregistré | Message global JSON (« Impossible de supprimer cette commande : un paiement est enregistré. ») |
+| Recherches et filtres (`GET` : plats `q`/`id_categorie`, commandes `statut`/`du`/`au`/`q`) | Recherche libre tronquée aux espaces ; statut du filtre validé par liste blanche, dates au format `AAAA-MM-JJ` ; valeur invalide ignorée (pas d’erreur affichée) | Aucun message : la valeur saisie reste dans le champ, la liste filtrée s’affiche |
+
 
 ---
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'administrateur
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+
+**Choix d'implémentation :** la base utilisait déjà la colonne francophone `supprime_le` sur `client`, `plat`, `commande` ; la migration `migrations/20261211120000_add_deleted_at_soft_delete.sql` ajoute `supprime_le` à `categorie` (absente) et une colonne `deleted_at` générée (`GENERATED ALWAYS AS (supprime_le) VIRTUAL`) sur les quatre entités concernées, qui la reflète automatiquement. Les requêtes filtrent `supprime_le IS NULL` (= `deleted_at IS NULL`). Application : `php runway migrate`.
+
+| Entité | Suppression normale (logique) | Suppression définitive (administrateur uniquement) |
+|---|---|---|
+| `client` | `DELETE /clients/@id` (gestionnaire/admin) : remplit `supprime_le`, retire les lignes de panier | `DELETE /clients/@id/definitif` (admin + jeton CSRF) |
+| `plat` | Page gestionnaire et `DELETE /plats/@id` : remplit `supprime_le`, retire le plat des paniers | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /plats/@id/definitif` (admin + CSRF) |
+| `categorie` | Page gestionnaire et `DELETE /categories/@id` : remplit `supprime_le` | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /categories/@id/definitif` (admin + CSRF) |
+| `commande` | Page gestionnaire, page/commande client (AJAX) et `DELETE /commandes/@id` (propriétaire, gestionnaire ou admin) | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /commandes/@id/definitif` (admin + CSRF) |
+
+Non concernées, par décision documentée ci-dessous : `utilisateur` (désactivation par `actif = 0`, jamais supprimé), `paiement`, `mvt_caisse`, `histo_commande` (traçabilité financière et historique, aucune suppression), `caisse`, `statut`, `mode_livraison`, `roles`, `type_mvt_argent` (référentiels sans endpoint de suppression), `panier_ligne`/`commande_ligne` (lignes de composition : retrait physique normal pour le panier).
 
 **Règle choisie pour les données liées et justification :**
 
-…
+- **Client** : suppression (logique et définitive) bloquée s'il existe une commande — active pour la logique, même supprimée logiquement pour la définitive — car la commande est son historique d'achat . Sans commande, suppression logique + lignes de panier supprimées définitivement ; définitive = panier puis client supprimés en transaction. 
+- **Plat** : suppression logique toujours possible ; elle retire le plat des paniers mais conserve les lignes de commandes : l'historique garde le nom du plat et le `prix_unitaire` figé au moment de la commande. Suppression définitive bloquée si une ligne de commande référence le plat (409), sinon panier purgé puis plat supprimé en transaction.
+- **Catégorie** : suppression logique bloquée tant qu'un plat actif l'utilise (les plats supprimés logiquement ne bloquent pas : la catégorie redevient masquable). Définitive bloquée tant qu'un plat, même supprimé logiquement, la référence encore (clé étrangère) : il faut d'abord supprimer définitivement ses plats ou les déplacer.
+- **Commande** : suppression logique possible par le propriétaire ou un gestionnaire/admin, **bloquée si un paiement est enregistré** (pièce comptable rattachée à la caisse) ; les lignes et l'historique de statuts restent en base pendant la suppression logique. Définitive (admin) : même blocage paiement, puis suppression en cascade **manuelle et transactionnelle** des lignes de commande et de l'historique, puis de la commande.
+- **Listes et recherches** : toutes les listes, détails, menus, recherches et options de sélection filtrent `supprime_le IS NULL` (clients, plats, catégories y compris les options du formulaire plat, commandes, statistiques du tableau de bord) ; les commandes passées restent lisibles avec le nom d'un plat supprimé logiquement.
 
 ---
 

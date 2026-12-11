@@ -197,14 +197,26 @@ class PaiementController
             $idCaisse = filter_var($idCaisseInput, FILTER_VALIDATE_INT);
         }
 
-        if (
-            $idCommande === false || $idCommande <= 0
-            || $montant === false || $montant <= 0
-            || ($idCaisse !== null && ($idCaisse === false || $idCaisse <= 0))
-        ) {
+        /** @var array<string,string> $erreurs */
+        $erreurs = [];
+
+        if ($idCommande === false || $idCommande <= 0) {
+            $erreurs['id_commande'] = 'La commande est invalide.';
+        }
+
+        if ($montant === false || $montant <= 0) {
+            $erreurs['montant'] = 'Le montant doit être un nombre entier supérieur à 0.';
+        }
+
+        if ($idCaisse !== null && ($idCaisse === false || $idCaisse <= 0)) {
+            $erreurs['id_caisse'] = 'La caisse sélectionnée est invalide.';
+        }
+
+        if ($erreurs !== []) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Commande, montant ou caisse invalide.'
+                'message' => 'Commande, montant ou caisse invalide.',
+                'erreurs' => $erreurs
             ], 400);
             return;
         }
@@ -261,7 +273,8 @@ class PaiementController
                 $this->db->rollBack();
                 $this->app->json([
                     'success' => false,
-                    'message' => 'Le paiement doit correspondre au montant total de la commande.'
+                    'message' => 'Le paiement doit correspondre au montant total de la commande.',
+                    'erreurs' => ['montant' => 'Le paiement doit correspondre au montant total de la commande.']
                 ], 400);
                 return;
             }

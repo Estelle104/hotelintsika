@@ -5,6 +5,7 @@ $plats = is_array($plats ?? null) ? $plats : [];
 $categories = is_array($categories ?? null) ? $categories : [];
 $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
 $cspNonce = htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8');
+$estAdministrateur = !empty($estAdministrateur);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -89,10 +90,19 @@ $cspNonce = htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8');
                                     </td>
                                     <td class="actions-tableau">
                                         <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/plats/modifier/<?= (int) $plat['id'] ?>">Modifier</a>
+                                        <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post"
+                                            data-confirm="Supprimer ce plat ? Il disparaitra des listes et des paniers, mais restera dans l’historique des commandes.">
                                         <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post" data-confirm="Êtes-vous sûr de vouloir supprimer ce plat ?">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <button class="btn danger petit" type="submit">Supprimer</button>
                                         </form>
+                                        <?php if ($estAdministrateur): ?>
+                                        <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer-definitivement/<?= (int) $plat['id'] ?>" method="post"
+                                            data-confirm="Supprimer définitivement ce plat ? Cette action est irréversible (impossible s’il figure dans une commande).">
+                                            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                            <button class="btn danger petit" type="submit">Suppression définitive</button>
+                                        </form>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -102,5 +112,6 @@ $cspNonce = htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8');
             </section>
         </main>
     </div>
+    <script src="<?= $baseUrl ?>catalogue.js" nonce="<?= $cspNonce ?>" defer></script>
 </body>
 </html>

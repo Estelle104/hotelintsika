@@ -24,11 +24,19 @@ $activePage = 'commandes';
     <div class="appli">
         <?php require dirname(__DIR__) . '/_navigation.php'; ?>
         <main class="principal">
+            <nav class="fil-ariane" aria-label="Fil d’Ariane">
+                <a href="<?= $baseUrl ?>accueil/gestionnaire">Tableau de bord</a><span aria-hidden="true">›</span>
+                <a href="<?= $baseUrl ?>gestionnaire/commandes">Commandes</a><span aria-hidden="true">›</span>
+                <span>Commande #<?= (int) ($commande['id'] ?? 0) ?></span>
+            </nav>
             <header>
                 <div><p class="sur-titre">Traitement des commandes</p><h1>Commande #<?= (int) ($commande['id'] ?? 0) ?></h1></div>
                 <a class="btn sec" href="<?= $baseUrl ?>gestionnaire/commandes">Retour aux commandes</a>
             </header>
             <p data-feedback role="alert" hidden></p>
+            <?php if (($message ?? '') !== ''): ?>
+                <p class="note-maquette" role="alert"><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></p>
+            <?php endif; ?>
             <section class="deux">
                 <article class="carte">
                     <h2>Informations client</h2>
@@ -42,6 +50,9 @@ $activePage = 'commandes';
                 </article>
                 <article class="carte">
                     <h2>Statut : <?= htmlspecialchars((string) ($statutAffiche ?? ''), ENT_QUOTES, 'UTF-8') ?></h2>
+                    <?php if ($statuts === []): ?>
+                        <p>Cette commande est terminée : aucun changement de statut n’est possible.</p>
+                    <?php else: ?>
                     <form action="<?= $baseUrl ?>commandes/<?= (int) ($commande['id'] ?? 0) ?>/statut" method="post"
                         data-api-method="PUT"
                         data-api-url="<?= $baseUrl ?>commandes/<?= (int) ($commande['id'] ?? 0) ?>/statut">
@@ -53,8 +64,22 @@ $activePage = 'commandes';
                                 <option value="<?= htmlspecialchars((string) $statut, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(str_replace('_', ' ', (string) $statut), ENT_QUOTES, 'UTF-8') ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <p class="erreur-champ" data-erreur-pour="libelle" hidden></p>
                         <button class="btn" type="submit">Mettre à jour le statut</button>
                     </form>
+                    <?php endif; ?>
+                    <form action="<?= $baseUrl ?>gestionnaire/commandes/supprimer/<?= (int) ($commande['id'] ?? 0) ?>" method="post"
+                        data-confirm="Supprimer cette commande ? Elle disparaitra des listes (suppression logique). Impossible si un paiement est enregistré.">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                        <button class="btn danger" type="submit">Supprimer la commande</button>
+                    </form>
+                    <?php if (!empty($estAdministrateur)): ?>
+                    <form action="<?= $baseUrl ?>gestionnaire/commandes/supprimer-definitivement/<?= (int) ($commande['id'] ?? 0) ?>" method="post"
+                        data-confirm="Supprimer définitivement cette commande, ses lignes et son historique ? Cette action est irréversible.">
+                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                        <button class="btn danger" type="submit">Suppression définitive</button>
+                    </form>
+                    <?php endif; ?>
                 </article>
             </section>
             <section>
@@ -82,7 +107,16 @@ $activePage = 'commandes';
                 <?php else: ?>
                     <ol class="historique-commande">
                         <?php foreach ($historique as $evenement): ?>
-                            <li><strong><?= htmlspecialchars((string) $evenement['statut_affiche'], ENT_QUOTES, 'UTF-8') ?></strong> <span><?= htmlspecialchars((string) $evenement['daty'], ENT_QUOTES, 'UTF-8') ?></span></li>
+                            <li>
+                                <?php if (($evenement['ancien_statut_affiche'] ?? null) !== null): ?>
+                                    <?= htmlspecialchars((string) $evenement['ancien_statut_affiche'], ENT_QUOTES, 'UTF-8') ?> →
+                                <?php endif; ?>
+                                <strong><?= htmlspecialchars((string) $evenement['statut_affiche'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <span><?= htmlspecialchars((string) $evenement['daty'], ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php if (($evenement['modifie_par'] ?? '') !== ''): ?>
+                                    <span>par <?= htmlspecialchars((string) $evenement['modifie_par'], ENT_QUOTES, 'UTF-8') ?></span>
+                                <?php endif; ?>
+                            </li>
                         <?php endforeach; ?>
                     </ol>
                 <?php endif; ?>

@@ -154,6 +154,8 @@ class CommandeControllerTest extends TestCase
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 id_commande INTEGER,
                 id_statut INTEGER,
+                ancien_statut_id INTEGER,
+                id_utilisateur INTEGER,
                 daty TEXT DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -260,9 +262,10 @@ class CommandeControllerTest extends TestCase
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get'])
-            ->addMethods(['render'])
+            ->addMethods(['render', 'request'])
             ->getMock();
         $app->method('get')->willReturn('/');
+        $app->method('request')->willReturn((object) ['query' => (object) []]);
 
         return $app;
     }

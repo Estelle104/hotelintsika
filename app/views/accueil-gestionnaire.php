@@ -8,6 +8,14 @@ $plats = is_array($plats ?? null) ? $plats : [];
 $commandesAujourdhui = (int) ($commandesAujourdhui ?? 0);
 $ventesAujourdhui = (int) ($ventesAujourdhui ?? 0);
 $nombrePlatsDisponibles = (int) ($nombrePlatsDisponibles ?? 0);
+$chiffreAffairesPeriode = (int) ($chiffreAffairesPeriode ?? 0);
+$commandesEnAttente = (int) ($commandesEnAttente ?? 0);
+$periode = (string) ($periode ?? 'jour');
+$evolution = is_array($evolution ?? null) ? $evolution : [];
+$maximumEvolution = 0;
+foreach ($evolution as $point) {
+    $maximumEvolution = max($maximumEvolution, (int) $point['chiffre_affaires']);
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -34,6 +42,18 @@ $nombrePlatsDisponibles = (int) ($nombrePlatsDisponibles ?? 0);
             </header>
             <p data-feedback role="alert" hidden></p>
 
+            <form class="carte filtres tableau-periode" action="<?= $baseUrl ?>accueil/gestionnaire" method="get">
+                <div>
+                    <label for="periode">Période du tableau de bord</label>
+                    <select id="periode" name="periode">
+                        <option value="jour"<?= $periode === 'jour' ? ' selected' : '' ?>>Aujourd’hui</option>
+                        <option value="7jours"<?= $periode === '7jours' ? ' selected' : '' ?>>7 derniers jours</option>
+                        <option value="mois"<?= $periode === 'mois' ? ' selected' : '' ?>>Mois en cours</option>
+                    </select>
+                </div>
+                <button class="btn sec" type="submit">Afficher</button>
+            </form>
+
             <section class="kpis" aria-label="Activité du jour">
                 <article class="carte kpi">
                     <strong><?= $commandesAujourdhui ?></strong>
@@ -44,13 +64,43 @@ $nombrePlatsDisponibles = (int) ($nombrePlatsDisponibles ?? 0);
                     <span>Montant commandé aujourd’hui</span>
                 </article>
                 <article class="carte kpi">
-                    <strong><?= count($commandes) ?></strong>
-                    <span>Commandes à traiter</span>
+                    <strong><?= $commandesEnAttente ?></strong>
+                    <span>Commandes en attente</span>
+                </article>
+                <article class="carte kpi">
+                    <strong><?= number_format($chiffreAffairesPeriode, 0, ',', ' ') ?> Ar</strong>
+                    <span>Chiffre d’affaires sur la période</span>
                 </article>
                 <article class="carte kpi">
                     <strong><?= $nombrePlatsDisponibles ?></strong>
                     <span>Plats disponibles</span>
                 </article>
+            </section>
+
+            <section class="carte graphique-evolution" aria-labelledby="titre-evolution">
+                <div class="entete-section">
+                    <div>
+                        <h2 id="titre-evolution">Évolution du chiffre d’affaires</h2>
+                        <p class="texte-secondaire">Graphique en barres adapté aux montants quotidiens.</p>
+                    </div>
+                </div>
+                <?php if ($evolution === []): ?>
+                    <p>Aucune donnée sur cette période.</p>
+                <?php else: ?>
+                    <div class="barres" role="img" aria-label="Évolution du chiffre d’affaires sur la période">
+                        <?php foreach ($evolution as $point): ?>
+                            <?php
+                            $montant = (int) $point['chiffre_affaires'];
+                            $hauteur = $maximumEvolution > 0 ? max(4, (int) round(($montant / $maximumEvolution) * 100)) : 4;
+                            ?>
+                            <div class="barre-colonne" title="<?= number_format($montant, 0, ',', ' ') ?> Ar">
+                                <span class="barre-valeur"><?= number_format($montant, 0, ',', ' ') ?> Ar</span>
+                                <span class="barre" style="height: <?= $hauteur ?>%"></span>
+                                <span class="barre-date"><?= htmlspecialchars((string) $point['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </section>
 
             <section id="commandes">
@@ -128,6 +178,7 @@ $nombrePlatsDisponibles = (int) ($nombrePlatsDisponibles ?? 0);
                                                     <option value="1"<?= (int) $plat['disponible'] === 1 ? ' selected' : '' ?>>Disponible</option>
                                                     <option value="0"<?= (int) $plat['disponible'] !== 1 ? ' selected' : '' ?>>Indisponible</option>
                                                 </select>
+                                                <p class="erreur-champ" data-erreur-pour="disponible" hidden></p>
                                                 <button class="btn sec petit" type="submit">Enregistrer</button>
                                             </form>
                                         </td>
