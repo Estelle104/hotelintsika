@@ -172,6 +172,7 @@ class PlatController
             'plats' => $stmt->fetchAll(PDO::FETCH_ASSOC),
             'categories' => $this->obtenirCategories(),
             'csrfToken' => $this->obtenirJetonCsrf(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
             'recherche' => $recherche,
             'idCategorie' => $idCategorie,
             'message' => $message,
