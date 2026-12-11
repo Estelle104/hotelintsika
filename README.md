@@ -1,4 +1,34 @@
-# Flight PHP Skeleton
+# Hotelintsika
+
+Application web de gestion d’une gargote, développée avec PHP, FlightPHP et SQLite.
+
+L’application permet de gérer les utilisateurs et leurs rôles, les clients, les catégories, les plats, les paniers, les commandes, les paiements et les caisses.
+
+## Installation et lancement
+
+Prérequis : PHP 8.1+, Composer et l’extension `pdo_sqlite`.
+
+```bash
+composer install
+# composer run-script post-create-project-cmd
+php runway migrate
+composer start
+```
+
+L’application est ensuite accessible à l’adresse `http://localhost:8000`.
+
+Les migrations et les données de démonstration se trouvent dans `migrations/`. Les comptes de démonstration doivent être renseignés dans le fichier d’avancement après leur création dans l’environnement local ; aucun mot de passe réel ne doit être ajouté au dépôt.
+
+## Vérifications
+
+```bash
+composer test
+composer analyse
+```
+
+La charte graphique et les maquettes fonctionnelles sont documentées dans `docs/charte-design.md` et `docs/maquettes.md`.
+
+---
 
 Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
 
