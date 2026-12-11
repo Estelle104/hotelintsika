@@ -105,7 +105,13 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 
 | Piste | Réponse en 3 à 5 lignes | Source consultée |
 |---|---|---|
-| … | … | … |
+| Où valider les données ? Comment éviter le double envoi ? | Il faut vailder les données dans les controllers. On évite le double envoi grace à CSRF. Avec  le CSRF, on evite le double envoi parce que lorsque on envoie un formulaire, il y a un message caché envoyépar le CSRF, et ce message est unique par envoie de formulaire, donc si on clique 2 fois le boutton "envoyer", cela ne marchera pas parce qe le CSRF est le meme du precedent | Connaissance d'ici à l ecole + validation IA |
+|Suppression logique ou définitive ? Que devient une donnée liée ? | ON a utilisé une suppresion logique. Donc, on a juste changé l etat du donnée au lieu de faire vraiment "delete". Une donnée lié reste dans la base de donnée mais ne doit plus etre traité avec d autres traitement, comme par exemple acheter un produit supprimé logiquement| Connaissance d'ici à l ecole et ce qu on a fait dans le projet|
+|Quels indicateurs pour ce métier ? Quel graphique pour quelle donnée ?| Indicateurs: commandes, CA, panier moyen, articles vendus. On a 3 graphiques: nombre de tous les commandes pour Lundi à Dimanche (pour savoir quels jours de la semaine on vent le plus), chiffre d affaire pour ces 5 derniers mois, quantite vendue pour les 5 produits les plus vendues. Tous ces statistiques sont en diagramme en bâton | Connaissance d'ici à l ecole et ce qu on a fait dans le projet |
+|Quelles modifications demandent une vérification supplémentaire ? | Le changement de mot de passe. Parce que sinon, tout le monde peux modifier le mot de passe d'un utilisateur meme si ce n est pas son compte. Le moyen sûr est donc de confirmer en demandant l'ancien mot d epasse de l'utilsateur| Connaissance generale et d ici à l ecole |
+| Quels états prévoir pour chaque écran ? Comment présenter une erreur sans détail technique ? | 
+Rédiger
+
 
 ---
 
@@ -190,7 +196,8 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 08-12-2026 | 1j | Mise en place de FlightPHP, conception du cahier des charges et de la base SQLite, ajout de l’authentification, des rôles, des contrôleurs clients, plats et catégories. | Finaliser les interfaces gestionnaire, ajouter les paginations, compléter les tests et le tableau de bord. | Aucun blocage majeur ; lenteur de connexion. |
+| 11-12-2026 | 30mn | Ajout de la confirmation de suppression des plats et affichage de la liste des clients depuis la base dans l’espace gestionnaire. Vérification avec les tests PHPUnit. | Ajouter la pagination sur les listes restantes et compléter les fonctionnalités prévues dans le cahier des charges. | Aucun blocage majeur |
 
 ---
 
@@ -205,10 +212,11 @@ Une ligne par séance de travail.
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Mise en place de FlightPHP, base SQLite, authentification, les rôles et la protection des routes.  Fonctionnalite : gestion des plats, catégories, clients, panier, commandes, paiements et caisses.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Recommencer le projet de zero car au deut on a choisit un projet qui ne correspondait pas du tout a l'attente dans la partie 2 du .md alors on a du recommence d'ou notre retard ; l'intergration du front avec le back a ete plus difficile a mettre en place.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Nous avons appris qu’une requête du navigateur est associée à une route, puis à un contrôleur. Les données peuvent être envoyées avec des formulaires GET, POST, PUT ou DELETE. Controller : appel les model ou service necessaire,et les models verifie la validation des donnees puis appel la base de donnees 
+Dans notre projet actuel , nous avons commis l'erreur de ne pas suivre cela ,donc dans controller actuellement c'est le bazzar.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l’enseignant :** 
