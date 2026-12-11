@@ -95,14 +95,19 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->get('/gestionnaire/plats/modifier/@id:[0-9]+', [PlatController::class, 'pageEdit'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/plats/modifier/@id:[0-9]+', [PlatController::class, 'pageUpdate'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/plats/supprimer/@id:[0-9]+', [PlatController::class, 'pageDelete'])->addMiddleware($managerRoleGuard);
+        // Suppression definitive : administrateur uniquement (garde + controleur).
+        $router->post('/gestionnaire/plats/supprimer-definitivement/@id:[0-9]+', [PlatController::class, 'pageDeleteDefinitive'])->addMiddleware($adminRoleGuard);
         $router->get('/gestionnaire/categories', [CategorieController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageCreate'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/categories/nouvelle', [CategorieController::class, 'pageStore'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/categories/modifier/@id:[0-9]+', [CategorieController::class, 'pageEdit'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/categories/modifier/@id:[0-9]+', [CategorieController::class, 'pageUpdate'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/categories/supprimer/@id:[0-9]+', [CategorieController::class, 'pageDelete'])->addMiddleware($managerRoleGuard);
+        $router->post('/gestionnaire/categories/supprimer-definitivement/@id:[0-9]+', [CategorieController::class, 'pageDeleteDefinitive'])->addMiddleware($adminRoleGuard);
         $router->get('/gestionnaire/commandes', [CommandeController::class, 'pageManagerIndex'])->addMiddleware($managerRoleGuard);
         $router->get('/gestionnaire/commandes/@id:[0-9]+', [CommandeController::class, 'pageShow'])->addMiddleware($managerRoleGuard);
+        $router->post('/gestionnaire/commandes/supprimer/@id:[0-9]+', [CommandeController::class, 'pageDelete'])->addMiddleware($managerRoleGuard);
+        $router->post('/gestionnaire/commandes/supprimer-definitivement/@id:[0-9]+', [CommandeController::class, 'pageDeleteDefinitive'])->addMiddleware($adminRoleGuard);
 
         $clientRoleMiddleware = new RoleMiddleware($app, $session, [UserRole::CLIENT]);
         /** @param array<string, mixed> $params */
@@ -126,6 +131,7 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->post('/clients', [ClientController::class, 'store']);
         $router->put('/clients/@id:[0-9]+', [ClientController::class, 'update']);
         $router->delete('/clients/@id:[0-9]+', [ClientController::class, 'delete']);
+        $router->delete('/clients/@id:[0-9]+/definitif', [ClientController::class, 'deleteDefinitive']);
 
 
         // =====================================
@@ -137,6 +143,7 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->post('/categories', [CategorieController::class, 'store']);
         $router->put('/categories/@id:[0-9]+', [CategorieController::class, 'update']);
         $router->delete('/categories/@id:[0-9]+', [CategorieController::class, 'delete']);
+        $router->delete('/categories/@id:[0-9]+/definitif', [CategorieController::class, 'deleteDefinitive']);
 
 
         // =====================================
@@ -150,6 +157,7 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->post('/plats/@id:[0-9]+/photo', [PlatController::class, 'updatePhoto']);
         $router->put('/plats/@id:[0-9]+/disponibilite', [PlatController::class, 'updateDisponibilite']);
         $router->delete('/plats/@id:[0-9]+', [PlatController::class, 'delete']);
+        $router->delete('/plats/@id:[0-9]+/definitif', [PlatController::class, 'deleteDefinitive']);
 
         // =====================================
         // GESTION DU PANIER
