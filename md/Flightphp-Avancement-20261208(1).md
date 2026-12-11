@@ -110,29 +110,56 @@
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
+- [x] Message d'erreur affiché près du champ concerné
+- [x] Saisie conservée après une erreur
 - [x] Protection contre le double envoi (bouton désactivé ou jeton)
 - [x] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Inscription (`POST /inscription`) | `nom` obligatoire ; `prenom` obligatoire ; nom+prénom  `email` obligatoire | Sous chaque champ : « Le nom est obligatoire », « Le prénom est obligatoire », « Nom et prénom réunis : 100 caractères maximum. », « Adresse email invalide », « Cette adresse email est déjà utilisée », « Le mot de passe doit contenir au moins 8 caractères » |
+| Connexion (`POST /login`) | `email` oblgatoire format valide ; `mdp` obligatoire. Identifiants inconnus/erreur de mot de passe non distingués. |  « Adresse email obligatoire. » / « Le mot de passe est obligatoire » / « Adresse email ou mot de passe incorrect » ;|
+| Plat, création et modification (page gestionnaire) | `nom` obligatoire ; `prix` entier > 0 ; `id_categorie` obligatoire et catégorie existante non supprimée ; `descriptions` ; `disponible` ∈ {0, 1} ;  (contrôlée par MIME réel) | Sous chaque champ, ex. « Le prix doit être un nombre entier supérieur à 0. », « La catégorie sélectionnée est introuvable. », « La photo ne doit pas dépasser 5 Mo. », « Format accepté : JPG, PNG ou WEBP. » |
+| Catégorie, création et modification (page gestionnaire) | `libelle` obligatoire, 1 à 50 caractères, unique | Sous `libelle` : « Le nom de la catégorie doit contenir de 1 à 50 caractères. » ou « Ce nom de catégorie est déjà utilisé. » |
+| Profil, informations (`POST /profil`) | `nom` obligatoire ; `email` obligatoire format valide et libre | Sous le champ (flash de session après redirection) : « Le nom est obligatoire. », « Veuillez saisir une adresse e-mail valide. », « Cet e-mail est déjà utilisé… » ; nom/e-mail saisis conservés |
+| Profil, mot de passe (`POST /profil/mot-de-passe`) | `ancien_mot_de_passe` vérifié contre le hash actuel ; `nouveau_mot_de_passe` ≥ 8 car. ; `confirmation_mot_de_passe` identique au nouveau | Sous le champ : « Votre ancien mot de passe est incorrect. », « Le nouveau mot de passe doit contenir au moins 8 caractères. », « La confirmation du nouveau mot de passe ne correspond pas. » (mots de passe jamais conservés) |
+| Quantité au panier (`POST /panier/lignes/@idPlat`, AJAX) | `quantite` entier entre 1 et 1000 ; plat existant, disponible et non supprimé | Sous la quantité : « La quantité doit être comprise entre 1 et 1000. » ; plat indisponible : message global « Plat introuvable ou indisponible. » |
+| Création de commande depuis le panier (`POST /commandes`, AJAX) | `mode_livraison` ∈ {SUR_PLACE, A_EMPORTER, LIVRAISON} ; si LIVRAISON, `adresse_livraison` obligatoire ; panier non vide, plats disponibles | Sous les champs : « Choisissez un mode de réception valide. », « L’adresse de livraison est obligatoire pour une livraison. » ; panier vide : message global « Votre panier est vide. » |
+| Changement de statut (`PUT /commandes/@id/statut`, AJAX) | `libelle` dans la liste des statuts et transition autorisée depuis le statut courant | Sous le statut : « Le statut sélectionné est invalide. » ; transition refusée : message global « Transition interdite : … » |
+| Disponibilité d’un plat (`PUT /plats/@id/disponibilite`, AJAX) | `disponible` ∈ {0, 1} | Sous le champ : « La disponibilité doit être 0 ou 1. » |
+| Suppression d’une commande par le client (page commande, AJAX `DELETE`) | Aucun champ : propriétaire uniquement, aucun paiement enregistré | Message global JSON (« Impossible de supprimer cette commande : un paiement est enregistré. ») |
+| Recherches et filtres (`GET` : plats `q`/`id_categorie`, commandes `statut`/`du`/`au`/`q`) | Recherche libre tronquée aux espaces ; statut du filtre validé par liste blanche, dates au format `AAAA-MM-JJ` ; valeur invalide ignorée (pas d’erreur affichée) | Aucun message : la valeur saisie reste dans le champ, la liste filtrée s’affiche |
+
 
 ---
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'administrateur
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+
+**Choix d'implémentation :** la base utilisait déjà la colonne francophone `supprime_le` sur `client`, `plat`, `commande` ; la migration `migrations/20261211120000_add_deleted_at_soft_delete.sql` ajoute `supprime_le` à `categorie` (absente) et une colonne `deleted_at` générée (`GENERATED ALWAYS AS (supprime_le) VIRTUAL`) sur les quatre entités concernées, qui la reflète automatiquement. Les requêtes filtrent `supprime_le IS NULL` (= `deleted_at IS NULL`). Application : `php runway migrate`.
+
+| Entité | Suppression normale (logique) | Suppression définitive (administrateur uniquement) |
+|---|---|---|
+| `client` | `DELETE /clients/@id` (gestionnaire/admin) : remplit `supprime_le`, retire les lignes de panier | `DELETE /clients/@id/definitif` (admin + jeton CSRF) |
+| `plat` | Page gestionnaire et `DELETE /plats/@id` : remplit `supprime_le`, retire le plat des paniers | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /plats/@id/definitif` (admin + CSRF) |
+| `categorie` | Page gestionnaire et `DELETE /categories/@id` : remplit `supprime_le` | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /categories/@id/definitif` (admin + CSRF) |
+| `commande` | Page gestionnaire, page/commande client (AJAX) et `DELETE /commandes/@id` (propriétaire, gestionnaire ou admin) | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /commandes/@id/definitif` (admin + CSRF) |
+
+Non concernées, par décision documentée ci-dessous : `utilisateur` (désactivation par `actif = 0`, jamais supprimé), `paiement`, `mvt_caisse`, `histo_commande` (traçabilité financière et historique, aucune suppression), `caisse`, `statut`, `mode_livraison`, `roles`, `type_mvt_argent` (référentiels sans endpoint de suppression), `panier_ligne`/`commande_ligne` (lignes de composition : retrait physique normal pour le panier).
 
 **Règle choisie pour les données liées et justification :**
 
-…
+- **Client** : suppression (logique et définitive) bloquée s'il existe une commande — active pour la logique, même supprimée logiquement pour la définitive — car la commande est son historique d'achat . Sans commande, suppression logique + lignes de panier supprimées définitivement ; définitive = panier puis client supprimés en transaction. 
+- **Plat** : suppression logique toujours possible ; elle retire le plat des paniers mais conserve les lignes de commandes : l'historique garde le nom du plat et le `prix_unitaire` figé au moment de la commande. Suppression définitive bloquée si une ligne de commande référence le plat (409), sinon panier purgé puis plat supprimé en transaction.
+- **Catégorie** : suppression logique bloquée tant qu'un plat actif l'utilise (les plats supprimés logiquement ne bloquent pas : la catégorie redevient masquable). Définitive bloquée tant qu'un plat, même supprimé logiquement, la référence encore (clé étrangère) : il faut d'abord supprimer définitivement ses plats ou les déplacer.
+- **Commande** : suppression logique possible par le propriétaire ou un gestionnaire/admin, **bloquée si un paiement est enregistré** (pièce comptable rattachée à la caisse) ; les lignes et l'historique de statuts restent en base pendant la suppression logique. Définitive (admin) : même blocage paiement, puis suppression en cascade **manuelle et transactionnelle** des lignes de commande et de l'historique, puis de la commande.
+- **Listes et recherches** : toutes les listes, détails, menus, recherches et options de sélection filtrent `supprime_le IS NULL` (clients, plats, catégories y compris les options du formulaire plat, commandes, statistiques du tableau de bord) ; les commandes passées restent lisibles avec le nom d'un plat supprimé logiquement.
 
 ---
 

@@ -50,7 +50,7 @@ $activePage = 'commandes';
                 </article>
                 <article class="carte">
                     <h2>Statut : <?= htmlspecialchars((string) ($statutAffiche ?? ''), ENT_QUOTES, 'UTF-8') ?></h2>
-                    <?php if (($statuts ?? []) === []): ?>
+                    <?php if ($statuts === []): ?>
                         <p>Cette commande est terminée : aucun changement de statut n’est possible.</p>
                     <?php else: ?>
                     <form action="<?= $baseUrl ?>commandes/<?= (int) ($commande['id'] ?? 0) ?>/statut" method="post"

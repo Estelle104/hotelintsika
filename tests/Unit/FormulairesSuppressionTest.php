@@ -379,13 +379,17 @@ class FormulairesSuppressionTest extends TestCase
 
         $db->exec("INSERT INTO client (nom) VALUES ('Aya')");
         $db->exec('UPDATE client SET supprime_le = CURRENT_TIMESTAMP');
-        $ligne = $db->query('SELECT supprime_le, deleted_at FROM client')->fetch(PDO::FETCH_ASSOC);
+        $stmtClient = $db->prepare('SELECT supprime_le, deleted_at FROM client');
+        $stmtClient->execute();
+        $ligne = $stmtClient->fetch(PDO::FETCH_ASSOC);
         self::assertIsArray($ligne);
         self::assertNotNull($ligne['supprime_le']);
         self::assertSame($ligne['supprime_le'], $ligne['deleted_at']);
 
         $db->exec("INSERT INTO categorie (libelle) VALUES ('Plats')");
-        $categorie = $db->query('SELECT supprime_le, deleted_at FROM categorie')->fetch(PDO::FETCH_ASSOC);
+        $stmtCategorie = $db->prepare('SELECT supprime_le, deleted_at FROM categorie');
+        $stmtCategorie->execute();
+        $categorie = $stmtCategorie->fetch(PDO::FETCH_ASSOC);
         self::assertIsArray($categorie);
         self::assertNull($categorie['supprime_le']);
         self::assertNull($categorie['deleted_at']);
