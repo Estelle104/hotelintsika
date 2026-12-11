@@ -17,6 +17,11 @@ $historique = is_array($historique ?? null) ? $historique : [];
 <body>
     <?php require dirname(__DIR__) . '/_navigation.php'; ?>
     <main class="wrap">
+        <nav class="fil-ariane" aria-label="Fil d’Ariane">
+            <a href="<?= $baseUrl ?>accueil/client">Accueil</a><span aria-hidden="true">›</span>
+            <a href="<?= $baseUrl ?>client/commandes">Mes commandes</a><span aria-hidden="true">›</span>
+            <span>Commande #<?= (int) ($commande['id'] ?? 0) ?></span>
+        </nav>
         <div class="hero">
             <h1>Commande #<?= (int) ($commande['id'] ?? 0) ?></h1>
             <p>Statut : <span class="badge att"><?= htmlspecialchars((string) ($statutAffiche ?? ''), ENT_QUOTES, 'UTF-8') ?></span></p>
@@ -40,6 +45,9 @@ $historique = is_array($historique ?? null) ? $historique : [];
                     <ol class="historique-commande">
                         <?php foreach ($historique as $evenement): ?>
                             <li>
+                                <?php if (($evenement['ancien_statut_affiche'] ?? null) !== null): ?>
+                                    <?= htmlspecialchars((string) $evenement['ancien_statut_affiche'], ENT_QUOTES, 'UTF-8') ?> →
+                                <?php endif; ?>
                                 <strong><?= htmlspecialchars((string) $evenement['statut_affiche'], ENT_QUOTES, 'UTF-8') ?></strong>
                                 <span><?= htmlspecialchars((string) $evenement['daty'], ENT_QUOTES, 'UTF-8') ?></span>
                             </li>

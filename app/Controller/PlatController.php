@@ -92,12 +92,75 @@ class PlatController
         return (string) $this->app->get('flight.base_url');
     }
 
+    private function estAdministrateur(): bool
+    {
+        return UserRole::isAdmin((int) $this->session->get('utilisateur_role'));
+    }
+
+    private static function longueur(string $valeur): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($valeur) : strlen($valeur);
+    }
+
+    /**
+     * @param array<string,string> $erreurs
+     */
+    private function repondreErreurs(array $erreurs, int $status = 400): void
+    {
+        $premier = reset($erreurs);
+
+        $this->app->json([
+            'success' => false,
+            'message' => $premier !== false ? $premier : 'Données invalides.',
+            'erreurs' => $erreurs,
+        ], $status);
+    }
+
+    /**
+     * Validation partagee createur/modification d'un plat.
+     * Retourne les erreurs par champ (vide = valide).
+     *
+     * @param array<string,mixed> $plat
+     * @return array<string,string>
+     */
+    private function erreursPlat(array $plat): array
+    {
+        $erreurs = [];
+        $prix = filter_var($plat['prix'] ?? null, FILTER_VALIDATE_INT);
+        $idCategorie = filter_var($plat['id_categorie'] ?? null, FILTER_VALIDATE_INT);
+        $disponible = filter_var($plat['disponible'] ?? '1', FILTER_VALIDATE_INT);
+        $nom = is_string($plat['nom'] ?? null) ? $plat['nom'] : '';
+        $description = is_string($plat['descriptions'] ?? null) ? $plat['descriptions'] : '';
+
+        if ($nom === '' || self::longueur($nom) > 100) {
+            $erreurs['nom'] = 'Le nom du plat est obligatoire (100 caractères maximum).';
+        }
+
+        if ($prix === false || $prix <= 0) {
+            $erreurs['prix'] = 'Le prix doit être un nombre entier supérieur à 0.';
+        }
+
+        if ($idCategorie === false || $idCategorie <= 0) {
+            $erreurs['id_categorie'] = 'Choisissez une catégorie.';
+        }
+
+        if (self::longueur($description) > 255) {
+            $erreurs['descriptions'] = 'La description doit contenir au plus 255 caractères.';
+        }
+
+        if (!in_array($disponible, [0, 1], true)) {
+            $erreurs['disponible'] = 'La disponibilité doit être « disponible » ou « indisponible ».';
+        }
+
+        return $erreurs;
+    }
+
     /**
      * @return array<int, array{id:int,libelle:string}>
      */
     private function obtenirCategories(): array
     {
-        $stmt = $this->db->query('SELECT id, libelle FROM categorie ORDER BY libelle');
+        $stmt = $this->db->query('SELECT id, libelle FROM categorie WHERE supprime_le IS NULL ORDER BY libelle');
         if ($stmt === false) {
             throw new RuntimeException('Impossible de charger les catégories.');
         }
@@ -114,8 +177,9 @@ class PlatController
 
     /**
      * @param array<string,mixed> $plat
+     * @param array<string,string> $erreurs
      */
-    private function afficherFormulaire(bool $isEdit, array $plat, string $erreur = ''): void
+    private function afficherFormulaire(bool $isEdit, array $plat, string $erreur = '', array $erreurs = []): void
     {
         $this->app->render('gestionnaire/plats/form', [
             'baseUrl' => $this->baseUrl(),
@@ -123,7 +187,9 @@ class PlatController
             'plat' => $plat,
             'categories' => $this->obtenirCategories(),
             'csrfToken' => $this->obtenirJetonCsrf(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
             'erreur' => $erreur,
+            'erreurs' => $erreurs,
         ]);
     }
 
@@ -165,6 +231,9 @@ class PlatController
             'updated' => 'Plat modifié.',
             'deleted' => 'Plat supprimé.',
             'missing' => 'Plat introuvable.',
+            'deleted_definitif' => 'Plat supprimé définitivement.',
+            'used' => 'Suppression définitive impossible : ce plat figure dans une commande.',
+            'forbidden' => 'Suppression définitive réservée à l’administrateur.',
         ][$status] ?? '';
 
         $this->app->render('gestionnaire/plats/index', [
@@ -172,6 +241,8 @@ class PlatController
             'plats' => $stmt->fetchAll(PDO::FETCH_ASSOC),
             'categories' => $this->obtenirCategories(),
             'csrfToken' => $this->obtenirJetonCsrf(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'estAdministrateur' => $this->estAdministrateur(),
             'recherche' => $recherche,
             'idCategorie' => $idCategorie,
             'message' => $message,
@@ -227,25 +298,20 @@ class PlatController
         $idCategorie = filter_var($plat['id_categorie'], FILTER_VALIDATE_INT);
         $disponible = filter_var($plat['disponible'], FILTER_VALIDATE_INT);
 
-        if (
-            $plat['nom'] === ''
-            || strlen($plat['nom']) > 100
-            || $prix === false
-            || $prix <= 0
-            || $idCategorie === false
-            || $idCategorie <= 0
-            || strlen($plat['descriptions']) > 255
-            || !in_array($disponible, [0, 1], true)
-        ) {
-            $this->afficherFormulaire(false, $plat, 'Vérifiez le nom (100 caractères max.), la description (255 caractères max.), le prix, la catégorie et la disponibilité.');
+        $erreurs = $this->erreursPlat($plat);
+
+        if ($erreurs !== []) {
+            $this->afficherFormulaire(false, $plat, '', $erreurs);
             return;
         }
 
-        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $check->execute([$idCategorie]);
 
         if (!$check->fetch()) {
-            $this->afficherFormulaire(false, $plat, 'La catégorie sélectionnée est introuvable.');
+            $this->afficherFormulaire(false, $plat, '', [
+                'id_categorie' => 'La catégorie sélectionnée est introuvable.',
+            ]);
             return;
         }
 
@@ -267,7 +333,7 @@ class PlatController
             $this->afficherFormulaire(false, $plat, 'Impossible d’enregistrer le plat.');
             return;
         } catch (RuntimeException $e) {
-            $this->afficherFormulaire(false, $plat, $e->getMessage());
+            $this->afficherFormulaire(false, $plat, '', ['photo' => $e->getMessage()]);
             return;
         }
 
@@ -311,25 +377,20 @@ class PlatController
         $idCategorie = filter_var($plat['id_categorie'], FILTER_VALIDATE_INT);
         $disponible = filter_var($plat['disponible'], FILTER_VALIDATE_INT);
 
-        if (
-            $plat['nom'] === ''
-            || strlen($plat['nom']) > 100
-            || $prix === false
-            || $prix <= 0
-            || $idCategorie === false
-            || $idCategorie <= 0
-            || strlen($plat['descriptions']) > 255
-            || !in_array($disponible, [0, 1], true)
-        ) {
-            $this->afficherFormulaire(true, $plat, 'Vérifiez le nom (100 caractères max.), la description (255 caractères max.), le prix, la catégorie et la disponibilité.');
+        $erreurs = $this->erreursPlat($plat);
+
+        if ($erreurs !== []) {
+            $this->afficherFormulaire(true, $plat, '', $erreurs);
             return;
         }
 
-        $checkCategorie = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $checkCategorie = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $checkCategorie->execute([$idCategorie]);
 
         if (!$checkCategorie->fetch()) {
-            $this->afficherFormulaire(true, $plat, 'La catégorie sélectionnée est introuvable.');
+            $this->afficherFormulaire(true, $plat, '', [
+                'id_categorie' => 'La catégorie sélectionnée est introuvable.',
+            ]);
             return;
         }
 
@@ -354,13 +415,18 @@ class PlatController
             $this->afficherFormulaire(true, $plat, 'Impossible de modifier le plat.');
             return;
         } catch (RuntimeException $e) {
-            $this->afficherFormulaire(true, $plat, $e->getMessage());
+            $this->afficherFormulaire(true, $plat, '', ['photo' => $e->getMessage()]);
             return;
         }
 
         $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=updated');
     }
 
+    /**
+     * Suppression logique : supprime_le rempli, le plat disparait des listes,
+     * du menu et des paniers. Les lignes de commandes passees sont conservees
+     * (historique, prix_unitaire fige dans commande_ligne).
+     */
     public function pageDelete(string $id): void
     {
         $validatedId = $this->identifierRoute($id);
@@ -379,8 +445,84 @@ class PlatController
         );
         $stmt->execute([$validatedId]);
 
-        $status = $stmt->rowCount() > 0 ? 'deleted' : 'missing';
+        if ($stmt->rowCount() > 0) {
+            $this->retirerLesPlatsDesPaniers($validatedId);
+            $status = 'deleted';
+        } else {
+            $status = 'missing';
+        }
+
         $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=' . $status);
+    }
+
+    /**
+     * Suppression definitive : administrateur uniquement. Bloquee si le plat
+     * figure dans une ligne de commande (historique preserve).
+     */
+    public function pageDeleteDefinitive(string $id): void
+    {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Plat introuvable.');
+            return;
+        }
+
+        if (!$this->verifierJetonCsrfForm()) {
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=forbidden');
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT id FROM plat WHERE id = ?');
+        $check->execute([$validatedId]);
+
+        if (!$check->fetch()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=missing');
+            return;
+        }
+
+        if ($this->nombreLignesCommandeDuPlat($validatedId) > 0) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=used');
+            return;
+        }
+
+        $this->supprimerDefinitivementLePlat($validatedId);
+
+        $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=deleted_definitif');
+    }
+
+    private function retirerLesPlatsDesPaniers(int $idPlat): void
+    {
+        $stmt = $this->db->prepare('DELETE FROM panier_ligne WHERE id_plat = ?');
+        $stmt->execute([$idPlat]);
+    }
+
+    private function nombreLignesCommandeDuPlat(int $idPlat): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM commande_ligne WHERE id_plat = ?');
+        $stmt->execute([$idPlat]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    private function supprimerDefinitivementLePlat(int $idPlat): void
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $this->retirerLesPlatsDesPaniers($idPlat);
+            $stmt = $this->db->prepare('DELETE FROM plat WHERE id = ?');
+            $stmt->execute([$idPlat]);
+            $this->db->commit();
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -511,19 +653,31 @@ class PlatController
         $idCategorie = filter_var($data->id_categorie ?? null, FILTER_VALIDATE_INT);
         $description = trim((string) ($data->descriptions ?? ''));
 
-        if ($nom === '' || $prix === false || $prix <= 0 || $idCategorie === false || $idCategorie <= 0) {
+        $erreurs = $this->erreursPlat([
+            'nom' => $nom,
+            'prix' => $prix,
+            'id_categorie' => $idCategorie,
+            'descriptions' => $description,
+        ]);
+
+        if ($erreurs !== []) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Nom, prix positif et catégorie valide sont obligatoires.'
+                'message' => 'Nom, prix positif et catégorie valide sont obligatoires.',
+                'erreurs' => $erreurs,
             ], 400);
             return;
         }
 
-        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $check->execute([$idCategorie]);
 
         if (!$check->fetch()) {
-            $this->app->json(['success' => false, 'message' => 'Catégorie introuvable.'], 400);
+            $this->app->json([
+                'success' => false,
+                'message' => 'Catégorie introuvable.',
+                'erreurs' => ['id_categorie' => 'La catégorie sélectionnée est introuvable.'],
+            ], 400);
             return;
         }
 
@@ -553,7 +707,11 @@ class PlatController
         } catch (PDOException $e) {
             $this->app->json(['success' => false, 'message' => 'Erreur lors de l’ajout du plat.'], 409);
         } catch (RuntimeException $e) {
-            $this->app->json(['success' => false, 'message' => $e->getMessage()], 400);
+            $this->app->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'erreurs' => ['photo' => $e->getMessage()],
+            ], 400);
         }
     }
 
@@ -570,8 +728,19 @@ class PlatController
         $idCategorie = filter_var($data->id_categorie ?? null, FILTER_VALIDATE_INT);
         $description = trim((string) ($data->descriptions ?? ''));
 
-        if ($nom === '' || $prix === false || $prix <= 0 || $idCategorie === false || $idCategorie <= 0) {
-            $this->app->json(['success' => false, 'message' => 'Informations du plat invalides.'], 400);
+        $erreurs = $this->erreursPlat([
+            'nom' => $nom,
+            'prix' => $prix,
+            'id_categorie' => $idCategorie,
+            'descriptions' => $description,
+        ]);
+
+        if ($erreurs !== []) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Informations du plat invalides.',
+                'erreurs' => $erreurs,
+            ], 400);
             return;
         }
 
@@ -585,11 +754,15 @@ class PlatController
             return;
         }
 
-        $checkCategorie = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $checkCategorie = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $checkCategorie->execute([$idCategorie]);
 
         if (!$checkCategorie->fetch()) {
-            $this->app->json(['success' => false, 'message' => 'Catégorie introuvable.'], 400);
+            $this->app->json([
+                'success' => false,
+                'message' => 'Catégorie introuvable.',
+                'erreurs' => ['id_categorie' => 'La catégorie sélectionnée est introuvable.'],
+            ], 400);
             return;
         }
 
@@ -646,7 +819,11 @@ class PlatController
             ]);
 
         } catch (RuntimeException $e) {
-            $this->app->json(['success' => false, 'message' => $e->getMessage()], 400);
+            $this->app->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'erreurs' => ['photo' => $e->getMessage()],
+            ], 400);
         }
     }
 
@@ -667,7 +844,8 @@ class PlatController
         if (!in_array($disponible, [0, 1], true)) {
             $this->app->json([
                 'success' => false,
-                'message' => 'La disponibilité doit être 0 ou 1.'
+                'message' => 'La disponibilité doit être 0 ou 1.',
+                'erreurs' => ['disponible' => 'La disponibilité doit être 0 ou 1.'],
             ], 400);
             return;
         }
@@ -715,6 +893,51 @@ class PlatController
             return;
         }
 
+        $this->retirerLesPlatsDesPaniers($id);
+
         $this->app->json(['success' => true, 'message' => 'Plat supprimé avec succès.']);
+    }
+
+    // DELETE /plats/@id/definitif : administrateur uniquement, bloque si le
+    // plat figure dans une ligne de commande (historique preserve).
+    public function deleteDefinitive(int $id): void
+    {
+        if (!$this->verifierAcces(true) || !$this->verifierJetonCsrfApi()) return;
+
+        if (!$this->estAdministrateur()) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive réservée à l’administrateur.'
+            ], 403);
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT id FROM plat WHERE id = ?');
+        $check->execute([$id]);
+
+        if (!$check->fetch()) {
+            $this->app->json(['success' => false, 'message' => 'Plat introuvable.'], 404);
+            return;
+        }
+
+        if ($this->nombreLignesCommandeDuPlat($id) > 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive impossible : ce plat figure dans une commande.'
+            ], 409);
+            return;
+        }
+
+        try {
+            $this->supprimerDefinitivementLePlat($id);
+        } catch (PDOException $e) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer définitivement ce plat.'
+            ], 409);
+            return;
+        }
+
+        $this->app->json(['success' => true, 'message' => 'Plat supprimé définitivement.']);
     }
 }

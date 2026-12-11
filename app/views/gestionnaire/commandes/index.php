@@ -18,6 +18,31 @@ $activePage = 'commandes';
         <?php require dirname(__DIR__) . '/_navigation.php'; ?>
         <main class="principal">
             <header><div><p class="sur-titre">Service</p><h1>Commandes</h1></div></header>
+            <?php $filtres = is_array($filtres ?? null) ? $filtres : []; ?>
+            <form class="carte filtres" action="<?= $baseUrl ?>gestionnaire/commandes" method="get">
+                <div>
+                    <label for="filtre-statut">Statut</label>
+                    <select id="filtre-statut" name="statut">
+                        <option value="">Tous</option>
+                        <?php foreach (($filtres['statuts'] ?? []) as $statutOption): ?>
+                            <option value="<?= htmlspecialchars((string) $statutOption, ENT_QUOTES, 'UTF-8') ?>"<?= ($filtres['statut'] ?? '') === $statutOption ? ' selected' : '' ?>><?= htmlspecialchars(str_replace('_', ' ', (string) $statutOption), ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label for="filtre-du">Du</label>
+                    <input id="filtre-du" name="du" type="date" value="<?= htmlspecialchars((string) ($filtres['du'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+                <div>
+                    <label for="filtre-au">Au</label>
+                    <input id="filtre-au" name="au" type="date" value="<?= htmlspecialchars((string) ($filtres['au'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+                <div>
+                    <label for="filtre-q">Client</label>
+                    <input id="filtre-q" name="q" type="search" value="<?= htmlspecialchars((string) ($filtres['q'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+                <button class="btn sec" type="submit">Filtrer</button>
+            </form>
             <?php if ($commandes === []): ?>
                 <p class="carte">Aucune commande à traiter pour le moment.</p>
             <?php else: ?>

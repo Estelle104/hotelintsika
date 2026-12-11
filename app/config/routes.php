@@ -18,6 +18,7 @@ use App\Controller\CommandeController;
 use App\Controller\CaisseController;
 use App\Controller\PaiementController;
 use App\Controller\PanierController;
+use App\Controller\ProfileController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -43,6 +44,9 @@ $router->group('', function (Router $router) use ($app, $session) {
     $router->group('', function (Router $router) use ($app, $session) {
 
         $router->post('/logout', [AuthController::class, 'logout']);
+        $router->get('/profil', [ProfileController::class, 'show']);
+        $router->post('/profil', [ProfileController::class, 'update']);
+        $router->post('/profil/mot-de-passe', [ProfileController::class, 'updatePassword']);
 
         // Rôles définis par le seed, dans son ordre d'insertion.
         $adminRoleMiddleware = new RoleMiddleware($app, $session, [UserRole::ADMINISTRATEUR]);

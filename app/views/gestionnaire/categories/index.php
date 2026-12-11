@@ -3,6 +3,8 @@ $baseUrl = htmlspecialchars($baseUrl ?? '/', ENT_QUOTES, 'UTF-8');
 $activePage = 'categories';
 $categories = is_array($categories ?? null) ? $categories : [];
 $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
+$cspNonce = htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8');
+$estAdministrateur = !empty($estAdministrateur);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -51,10 +53,18 @@ $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
                                     <td><?= (int) $categorie['nombre_plats'] ?> plat<?= (int) $categorie['nombre_plats'] === 1 ? '' : 's' ?></td>
                                     <td class="actions-tableau">
                                         <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/categories/modifier/<?= (int) $categorie['id'] ?>">Modifier</a>
-                                        <form action="<?= $baseUrl ?>gestionnaire/categories/supprimer/<?= (int) $categorie['id'] ?>" method="post">
+                                        <form action="<?= $baseUrl ?>gestionnaire/categories/supprimer/<?= (int) $categorie['id'] ?>" method="post"
+                                            data-confirm="Supprimer cette catégorie ? Elle sera masquée des listes.">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <button class="btn danger petit" type="submit">Supprimer</button>
                                         </form>
+                                        <?php if ($estAdministrateur): ?>
+                                        <form action="<?= $baseUrl ?>gestionnaire/categories/supprimer-definitivement/<?= (int) $categorie['id'] ?>" method="post"
+                                            data-confirm="Supprimer définitivement cette catégorie ? Cette action est irréversible.">
+                                            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                            <button class="btn danger petit" type="submit">Suppression définitive</button>
+                                        </form>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -64,5 +74,6 @@ $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
             </section>
         </main>
     </div>
+    <script src="<?= $baseUrl ?>catalogue.js" nonce="<?= $cspNonce ?>" defer></script>
 </body>
 </html>

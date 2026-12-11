@@ -18,4 +18,13 @@ final class UserRole
     {
         return $roleId === self::GESTIONNAIRE || $roleId === self::ADMINISTRATEUR;
     }
+
+    /**
+     * Administrateur uniquement : requis notamment pour la suppression
+     * definitive de lignes supprimees logiquement (deleted_at NOT NULL).
+     */
+    public static function isAdmin(int $roleId): bool
+    {
+        return $roleId === self::ADMINISTRATEUR;
+    }
 }

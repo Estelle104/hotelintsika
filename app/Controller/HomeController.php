@@ -39,7 +39,26 @@ class HomeController
 
     public function index(): void
     {
-        $this->renderHome('accueil-visiteur');
+        // Page publique du visiteur : plats et catégories réels, depuis la base.
+        $stmt = $this->db->query(
+            'SELECT p.id, p.nom, p.prix, p.descriptions, p.photo_url, p.disponible,
+                    c.libelle AS categorie
+             FROM plat p
+             INNER JOIN categorie c ON c.id = p.id_categorie
+             WHERE p.supprime_le IS NULL
+             ORDER BY c.libelle, p.nom'
+        );
+        $plats = $stmt === false ? [] : $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $stmt = $this->db->query('SELECT id, libelle FROM categorie ORDER BY libelle');
+        $categories = $stmt === false ? [] : $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->app->render('accueil-visiteur', [
+            'baseUrl' => $this->config->baseUrl(),
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'plats' => $plats,
+            'categories' => $categories,
+        ]);
     }
 
     public function client(): void
@@ -151,26 +170,91 @@ class HomeController
             return;
         }
 
-        $utc = new \DateTimeZone('UTC');
-        $debutJournee = (new \DateTimeImmutable('today'))->setTimezone($utc)->format('Y-m-d H:i:s');
-        $finJournee = (new \DateTimeImmutable('tomorrow'))->setTimezone($utc)->format('Y-m-d H:i:s');
+        $period = (string) ($this->app->request()->query->periode ?? 'jour');
+        if (!in_array($period, ['jour', '7jours', 'mois'], true)) {
+            $period = 'jour';
+        }
+
+        $aujourdhui = new \DateTimeImmutable('today');
+        if ($period === 'jour') {
+            $debutPeriode = $aujourdhui;
+            $finPeriode = $aujourdhui->modify('+1 day');
+            $nombreJours = 1;
+        } elseif ($period === '7jours') {
+            $debutPeriode = $aujourdhui->modify('-6 days');
+            $finPeriode = $aujourdhui->modify('+1 day');
+            $nombreJours = 7;
+        } else {
+            $debutPeriode = $aujourdhui->modify('first day of this month');
+            $finPeriode = $debutPeriode->modify('+1 month');
+            $nombreJours = (int) $debutPeriode->format('t');
+        }
+
+        $debutSql = $debutPeriode->format('Y-m-d 00:00:00');
+        $finSql = $finPeriode->format('Y-m-d 00:00:00');
+        $debutJournee = $aujourdhui->format('Y-m-d 00:00:00');
+        $finJournee = $aujourdhui->modify('+1 day')->format('Y-m-d 00:00:00');
 
         $stmt = $this->db->prepare(
             "SELECT COUNT(*) AS commandes_aujourdhui,
-                    COALESCE(SUM(
-                        CASE WHEN COALESCE(s.libelle, '') = 'ANNULEE'
-                             THEN 0 ELSE c.montant_total END
-                    ), 0) AS ventes_aujourdhui
+                    COALESCE(SUM(CASE WHEN COALESCE(s.libelle, '') = 'ANNULEE'
+                                      THEN 0 ELSE c.montant_total END), 0) AS ventes_aujourdhui,
+                    (SELECT COUNT(*)
+                     FROM commande cp
+                     LEFT JOIN statut sp ON sp.id = cp.id_statut
+                     WHERE cp.supprime_le IS NULL
+                       AND COALESCE(sp.libelle, '') NOT IN ('LIVREE', 'ANNULEE')) AS commandes_en_attente,
+                    (SELECT COALESCE(SUM(
+                        CASE WHEN COALESCE(s2.libelle, '') = 'ANNULEE'
+                             THEN 0 ELSE cp2.montant_total END), 0)
+                     FROM commande cp2
+                     LEFT JOIN statut s2 ON s2.id = cp2.id_statut
+                     WHERE cp2.supprime_le IS NULL
+                       AND cp2.date_commande >= ? AND cp2.date_commande < ?) AS chiffre_affaires_periode
              FROM commande c
              LEFT JOIN statut s ON s.id = c.id_statut
              WHERE c.supprime_le IS NULL
                AND c.date_commande >= ?
                AND c.date_commande < ?"
         );
-        $stmt->execute([$debutJournee, $finJournee]);
+        $stmt->execute([$debutSql, $finSql, $debutJournee, $finJournee]);
         $resume = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!is_array($resume)) {
             throw new \RuntimeException('Impossible de lire les statistiques du tableau de bord.');
+        }
+
+        $stmt = $this->db->prepare(
+            "SELECT substr(c.date_commande, 1, 10) AS jour,
+                    COUNT(*) AS nombre_commandes,
+                    COALESCE(SUM(CASE WHEN COALESCE(s.libelle, '') = 'ANNULEE'
+                                      THEN 0 ELSE c.montant_total END), 0) AS chiffre_affaires
+             FROM commande c
+             LEFT JOIN statut s ON s.id = c.id_statut
+             WHERE c.supprime_le IS NULL
+               AND c.date_commande >= ? AND c.date_commande < ?
+             GROUP BY substr(c.date_commande, 1, 10)
+             ORDER BY jour"
+        );
+        $stmt->execute([$debutSql, $finSql]);
+        $evolutionParJour = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $ligne) {
+            $evolutionParJour[(string) $ligne['jour']] = [
+                'nombre_commandes' => (int) $ligne['nombre_commandes'],
+                'chiffre_affaires' => (int) $ligne['chiffre_affaires'],
+            ];
+        }
+
+        $evolution = [];
+        for ($index = 0; $index < $nombreJours; $index++) {
+            $date = $debutPeriode->modify("+{$index} day");
+            $jour = $date->format('Y-m-d');
+            $evolution[] = [
+                'label' => $period === 'jour'
+                    ? $date->format('d/m')
+                    : $date->format('d/m'),
+                'nombre_commandes' => $evolutionParJour[$jour]['nombre_commandes'] ?? 0,
+                'chiffre_affaires' => $evolutionParJour[$jour]['chiffre_affaires'] ?? 0,
+            ];
         }
 
         $stmt = $this->db->query(
@@ -218,6 +302,10 @@ class HomeController
             'nomGestionnaire' => (string) $this->session->get('utilisateur_nom'),
             'commandesAujourdhui' => (int) $resume['commandes_aujourdhui'],
             'ventesAujourdhui' => (int) $resume['ventes_aujourdhui'],
+            'chiffreAffairesPeriode' => (int) $resume['chiffre_affaires_periode'],
+            'commandesEnAttente' => (int) $resume['commandes_en_attente'],
+            'periode' => $period,
+            'evolution' => $evolution,
             'nombrePlatsDisponibles' => $platsDisponibles,
             'commandes' => $commandes,
             'plats' => $plats,

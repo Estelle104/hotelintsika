@@ -85,6 +85,10 @@ class HomeControllerTest extends TestCase
                 $this->callback(static function (array $data): bool {
                     return $data['commandesAujourdhui'] === 3
                         && $data['ventesAujourdhui'] === 9000
+                    && $data['chiffreAffairesPeriode'] === 9000
+                    && $data['commandesEnAttente'] === 1
+                    && $data['periode'] === 'jour'
+                    && count($data['evolution']) === 1
                         && $data['nombrePlatsDisponibles'] === 1
                         && count($data['commandes']) === 1
                         && $data['commandes'][0]['statut_affiche'] === 'En attente'
@@ -208,9 +212,13 @@ class HomeControllerTest extends TestCase
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['get'])
-            ->addMethods(['render', 'redirect', 'halt'])
+            ->addMethods(['render', 'redirect', 'halt', 'request'])
             ->getMock();
         $app->method('get')->willReturn('test-nonce');
+        $request = (object) [
+            'query' => (object) ['periode' => 'jour'],
+        ];
+        $app->method('request')->willReturn($request);
 
         return $app;
     }

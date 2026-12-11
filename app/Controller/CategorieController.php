@@ -92,6 +92,33 @@ class CategorieController
         return (string) $this->app->get('flight.base_url');
     }
 
+    private function estAdministrateur(): bool
+    {
+        return UserRole::isAdmin((int) $this->session->get('utilisateur_role'));
+    }
+
+    private static function longueur(string $valeur): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($valeur) : strlen($valeur);
+    }
+
+    /**
+     * Reponse JSON d'erreur de validation : `message` = premier message
+     * (compatibilite), `erreurs` = champ => message affiche pres du champ.
+     *
+     * @param array<string,string> $erreurs
+     */
+    private function repondreErreurs(array $erreurs, int $status = 400): void
+    {
+        $premier = reset($erreurs);
+
+        $this->app->json([
+            'success' => false,
+            'message' => $premier !== false ? $premier : 'Données invalides.',
+            'erreurs' => $erreurs,
+        ], $status);
+    }
+
     private function identifierRoute(string $id): ?int
     {
         $validatedId = filter_var($id, FILTER_VALIDATE_INT);
@@ -101,15 +128,18 @@ class CategorieController
 
     /**
      * @param array<string,mixed> $categorie
+     * @param array<string,string> $erreurs
      */
-    private function afficherFormulaire(bool $isEdit, array $categorie, string $erreur = ''): void
+    private function afficherFormulaire(bool $isEdit, array $categorie, string $erreur = '', array $erreurs = []): void
     {
         $this->app->render('gestionnaire/categories/form', [
             'baseUrl' => $this->baseUrl(),
             'isEdit' => $isEdit,
             'categorie' => $categorie,
             'csrfToken' => $this->obtenirJetonCsrf(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
             'erreur' => $erreur,
+            'erreurs' => $erreurs,
         ]);
     }
 
@@ -119,6 +149,7 @@ class CategorieController
             'SELECT c.id, c.libelle, COUNT(p.id) AS nombre_plats
              FROM categorie c
              LEFT JOIN plat p ON p.id_categorie = c.id AND p.supprime_le IS NULL
+             WHERE c.supprime_le IS NULL
              GROUP BY c.id, c.libelle
              ORDER BY c.libelle'
         );
@@ -133,12 +164,16 @@ class CategorieController
             'deleted' => 'Catégorie supprimée.',
             'used' => 'Cette catégorie ne peut pas être supprimée car elle est utilisée par un plat.',
             'missing' => 'Catégorie introuvable.',
+            'deleted_definitif' => 'Catégorie supprimée définitivement.',
+            'forbidden' => 'Suppression définitive réservée à l’administrateur.',
         ][$status] ?? '';
 
         $this->app->render('gestionnaire/categories/index', [
             'baseUrl' => $this->baseUrl(),
             'categories' => $stmt->fetchAll(PDO::FETCH_ASSOC),
             'csrfToken' => $this->obtenirJetonCsrf(),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'estAdministrateur' => $this->estAdministrateur(),
             'message' => $message,
         ]);
     }
@@ -156,7 +191,7 @@ class CategorieController
             return;
         }
 
-        $stmt = $this->db->prepare('SELECT id, libelle FROM categorie WHERE id = ?');
+        $stmt = $this->db->prepare('SELECT id, libelle FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $stmt->execute([$validatedId]);
         $categorie = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -177,8 +212,10 @@ class CategorieController
         $libelleValue = $this->app->request()->data->libelle ?? null;
         $libelle = is_string($libelleValue) ? trim($libelleValue) : '';
 
-        if ($libelle === '' || strlen($libelle) > 50) {
-            $this->afficherFormulaire(false, ['libelle' => $libelle], 'Le nom de la catégorie doit contenir de 1 à 50 caractères.');
+        if ($libelle === '' || self::longueur($libelle) > 50) {
+            $this->afficherFormulaire(false, ['libelle' => $libelle], '', [
+                'libelle' => 'Le nom de la catégorie doit contenir de 1 à 50 caractères.',
+            ]);
             return;
         }
 
@@ -186,7 +223,9 @@ class CategorieController
             $stmt = $this->db->prepare('INSERT INTO categorie (libelle) VALUES (?)');
             $stmt->execute([$libelle]);
         } catch (PDOException $e) {
-            $this->afficherFormulaire(false, ['libelle' => $libelle], 'Cette catégorie existe déjà ou ne peut pas être enregistrée.');
+            $this->afficherFormulaire(false, ['libelle' => $libelle], '', [
+                'libelle' => 'Cette catégorie existe déjà ou ne peut pas être enregistrée.',
+            ]);
             return;
         }
 
@@ -209,12 +248,14 @@ class CategorieController
         $libelle = is_string($libelleValue) ? trim($libelleValue) : '';
         $categorie = ['id' => $validatedId, 'libelle' => $libelle];
 
-        if ($libelle === '' || strlen($libelle) > 50) {
-            $this->afficherFormulaire(true, $categorie, 'Le nom de la catégorie doit contenir de 1 à 50 caractères.');
+        if ($libelle === '' || self::longueur($libelle) > 50) {
+            $this->afficherFormulaire(true, $categorie, '', [
+                'libelle' => 'Le nom de la catégorie doit contenir de 1 à 50 caractères.',
+            ]);
             return;
         }
 
-        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $check->execute([$validatedId]);
 
         if (!$check->fetch()) {
@@ -223,16 +264,22 @@ class CategorieController
         }
 
         try {
-            $stmt = $this->db->prepare('UPDATE categorie SET libelle = ? WHERE id = ?');
+            $stmt = $this->db->prepare('UPDATE categorie SET libelle = ? WHERE id = ? AND supprime_le IS NULL');
             $stmt->execute([$libelle, $validatedId]);
         } catch (PDOException $e) {
-            $this->afficherFormulaire(true, $categorie, 'Ce nom de catégorie est déjà utilisé.');
+            $this->afficherFormulaire(true, $categorie, '', [
+                'libelle' => 'Ce nom de catégorie est déjà utilisé.',
+            ]);
             return;
         }
 
         $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=updated');
     }
 
+    /**
+     * Suppression logique : remplit supprime_le (deleted_at), la ligne reste
+     * en base. Bloquee tant qu'un plat actif utilise la categorie.
+     */
     public function pageDelete(string $id): void
     {
         $validatedId = $this->identifierRoute($id);
@@ -245,7 +292,7 @@ class CategorieController
             return;
         }
 
-        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $check->execute([$validatedId]);
 
         if (!$check->fetch()) {
@@ -253,15 +300,79 @@ class CategorieController
             return;
         }
 
-        try {
-            $stmt = $this->db->prepare('DELETE FROM categorie WHERE id = ?');
-            $stmt->execute([$validatedId]);
-        } catch (PDOException $e) {
+        if ($this->categorieUtiliseeParUnPlatActif($validatedId)) {
             $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=used');
             return;
         }
 
-        $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=deleted');
+        $stmt = $this->db->prepare(
+            'UPDATE categorie SET supprime_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL'
+        );
+        $stmt->execute([$validatedId]);
+
+        $status = $stmt->rowCount() > 0 ? 'deleted' : 'missing';
+        $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=' . $status);
+    }
+
+    /**
+     * Suppression definitive : reservee a l'administrateur, sur une categorie
+     * active ou deja supprimee logiquement, seulement si aucun plat (meme
+     * supprime) ne la reference encore.
+     */
+    public function pageDeleteDefinitive(string $id): void
+    {
+        $validatedId = $this->identifierRoute($id);
+        if ($validatedId === null) {
+            $this->app->halt(404, 'Catégorie introuvable.');
+            return;
+        }
+
+        if (!$this->verifierJetonCsrfForm()) {
+            return;
+        }
+
+        if (!$this->estAdministrateur()) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=forbidden');
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT supprime_le FROM categorie WHERE id = ?');
+        $check->execute([$validatedId]);
+        $supprimeLe = $check->fetchColumn();
+
+        if ($supprimeLe === false) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=missing');
+            return;
+        }
+
+        if ($this->nombrePlatsDeLaCategorie($validatedId) > 0) {
+            $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=used');
+            return;
+        }
+
+        $stmt = $this->db->prepare('DELETE FROM categorie WHERE id = ?');
+        $stmt->execute([$validatedId]);
+
+        $this->app->redirect($this->baseUrl() . 'gestionnaire/categories?status=deleted_definitif');
+    }
+
+    private function categorieUtiliseeParUnPlatActif(int $idCategorie): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM plat WHERE id_categorie = ? AND supprime_le IS NULL'
+        );
+        $stmt->execute([$idCategorie]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    private function nombrePlatsDeLaCategorie(int $idCategorie): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM plat WHERE id_categorie = ?');
+        $stmt->execute([$idCategorie]);
+
+        return (int) $stmt->fetchColumn();
     }
 
     // GET /categories
@@ -270,7 +381,7 @@ class CategorieController
         if (!$this->verifierAcces()) return;
 
         $stmt = $this->db->query(
-            'SELECT id, libelle FROM categorie ORDER BY libelle'
+            'SELECT id, libelle FROM categorie WHERE supprime_le IS NULL ORDER BY libelle'
         );
         if ($stmt === false) {
             throw new RuntimeException('Impossible de charger les catégories.');
@@ -288,7 +399,7 @@ class CategorieController
         if (!$this->verifierAcces()) return;
 
         $stmt = $this->db->prepare(
-            'SELECT id, libelle FROM categorie WHERE id = ?'
+            'SELECT id, libelle FROM categorie WHERE id = ? AND supprime_le IS NULL'
         );
         $stmt->execute([$id]);
 
@@ -310,8 +421,8 @@ class CategorieController
         $data = $this->app->request()->data;
         $libelle = trim((string) ($data->libelle ?? ''));
 
-        if ($libelle === '') {
-            $this->app->json(['success' => false, 'message' => 'Le libellé est obligatoire.'], 400);
+        if ($libelle === '' || self::longueur($libelle) > 50) {
+            $this->repondreErreurs(['libelle' => 'Le libellé est obligatoire (50 caractères maximum).']);
             return;
         }
 
@@ -342,12 +453,12 @@ class CategorieController
         $data = $this->app->request()->data;
         $libelle = trim((string) ($data->libelle ?? ''));
 
-        if ($libelle === '') {
-            $this->app->json(['success' => false, 'message' => 'Le libellé est obligatoire.'], 400);
+        if ($libelle === '' || self::longueur($libelle) > 50) {
+            $this->repondreErreurs(['libelle' => 'Le libellé est obligatoire (50 caractères maximum).']);
             return;
         }
 
-        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $check->execute([$id]);
 
         if (!$check->fetch()) {
@@ -357,7 +468,7 @@ class CategorieController
 
         try {
             $stmt = $this->db->prepare(
-                'UPDATE categorie SET libelle = ? WHERE id = ?'
+                'UPDATE categorie SET libelle = ? WHERE id = ? AND supprime_le IS NULL'
             );
             $stmt->execute([$libelle, $id]);
 
@@ -367,12 +478,12 @@ class CategorieController
         }
     }
 
-    // DELETE /categories/@id
+    // DELETE /categories/@id : suppression logique (supprime_le / deleted_at).
     public function delete(int $id): void
     {
         if (!$this->verifierAcces(true) || !$this->verifierJetonCsrfApi()) return;
 
-        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ?');
+        $check = $this->db->prepare('SELECT id FROM categorie WHERE id = ? AND supprime_le IS NULL');
         $check->execute([$id]);
 
         if (!$check->fetch()) {
@@ -380,15 +491,63 @@ class CategorieController
             return;
         }
 
+        if ($this->categorieUtiliseeParUnPlatActif($id)) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Impossible de supprimer cette catégorie : elle est utilisée par un plat actif.'
+            ], 409);
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE categorie SET supprime_le = CURRENT_TIMESTAMP
+             WHERE id = ? AND supprime_le IS NULL'
+        );
+        $stmt->execute([$id]);
+
+        $this->app->json(['success' => true, 'message' => 'Catégorie supprimée.']);
+    }
+
+    // DELETE /categories/@id/definitif : administrateur uniquement, sur une
+    // categorie deja supprimee logiquement et sans aucun plat reference.
+    public function deleteDefinitive(int $id): void
+    {
+        if (!$this->verifierAcces(true) || !$this->verifierJetonCsrfApi()) return;
+
+        if (!$this->estAdministrateur()) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive réservée à l’administrateur.'
+            ], 403);
+            return;
+        }
+
+        $check = $this->db->prepare('SELECT supprime_le FROM categorie WHERE id = ?');
+        $check->execute([$id]);
+        $supprimeLe = $check->fetchColumn();
+
+        if ($supprimeLe === false) {
+            $this->app->json(['success' => false, 'message' => 'Catégorie introuvable.'], 404);
+            return;
+        }
+
+        if ($this->nombrePlatsDeLaCategorie($id) > 0) {
+            $this->app->json([
+                'success' => false,
+                'message' => 'Suppression définitive impossible : des plats référencent encore cette catégorie.'
+            ], 409);
+            return;
+        }
+
         try {
             $stmt = $this->db->prepare('DELETE FROM categorie WHERE id = ?');
             $stmt->execute([$id]);
 
-            $this->app->json(['success' => true, 'message' => 'Catégorie supprimée.']);
+            $this->app->json(['success' => true, 'message' => 'Catégorie supprimée définitivement.']);
         } catch (PDOException $e) {
             $this->app->json([
                 'success' => false,
-                'message' => 'Impossible de supprimer cette catégorie : elle est peut-être utilisée par des plats.'
+                'message' => 'Impossible de supprimer définitivement cette catégorie.'
             ], 409);
         }
     }
