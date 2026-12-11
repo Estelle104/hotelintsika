@@ -36,10 +36,10 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | Terminé | 08-12-26 |
-| 3 | Journal des actions sensibles | À faire | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
+| 1 | Mot de passe oublié | Terminé | 11-12-26 |
+| 2 | Vérification de l'adresse e-mail | Terminé | 11-12-26 |
+| 3 | Journal des actions sensibles | En cours | 11-12-26 |
+| 4 | Historique des changements de statut des commandes | Terminé | 11-12-26 |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
 | 6 | Jalon de la partie 1 | À faire | … |
 
@@ -49,13 +49,13 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Lien de réinitialisation envoyé (envoi simulé) | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Page de saisie du nouveau mot de passe | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Jeton à usage unique, invalidé après emploi | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Message identique que le compte existe ou non | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Limite du nombre de demandes par adresse ou par période | [x] | 11-12-26 | ETU004185 + ETU004219 |
 
 **Choix à justifier :**
 
@@ -65,7 +65,7 @@
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Le jeton est valable une heure, est stocké sous forme hachée et est envoyé dans un fichier de log simulant l’e-mail. Il expire pour limiter les risques liés à un lien volé et ne peut être utilisé qu’une seule fois.
 
 ---
 
@@ -73,16 +73,16 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (`email_verified_at`) | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Lien de vérification envoyé à l'inscription | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Renvoi possible du lien | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | Non retenu | — |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 11-12-26 | ETU004185 + ETU004219 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+L’accès reste possible avant vérification afin de ne pas bloquer la commande. Un message invite l’utilisateur à vérifier son adresse et une nouvelle adresse doit être confirmée avant de remplacer l’ancienne.
 
 ---
 
@@ -90,13 +90,13 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
+| Table `journal_actions` ajoutée au schéma | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Connexions échouées enregistrées | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 11-12-26 | ETU004185 + ETU004219 |
 
 **Liste des actions journalisées et justification de chacune :**
 
@@ -110,10 +110,10 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Enregistrement automatique à chaque changement de statut | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Affichage chronologique dans le détail d'une commande | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 11-12-26 | ETU004185 + ETU004219 |
 
 **Transitions autorisées (à compléter) :**
 

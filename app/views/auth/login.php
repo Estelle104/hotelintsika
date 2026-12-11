@@ -45,6 +45,7 @@ $cspNonce = htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8');
                 <?php endif; ?>
                 <button class="btn" type="submit">Se connecter</button>
             </form>
+            <p class="pied"><a href="mot-de-passe-oublie">Mot de passe oublié ?</a></p>
             <p class="pied">Pas encore de compte ? <a href="inscription">Créer un compte</a></p>
         </div>
     </main>

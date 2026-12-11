@@ -19,6 +19,8 @@ use App\Controller\CaisseController;
 use App\Controller\PaiementController;
 use App\Controller\PanierController;
 use App\Controller\ProfileController;
+use App\Controller\CompteController;
+use App\Controller\AdminJournalController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -39,6 +41,11 @@ $router->group('', function (Router $router) use ($app, $session) {
     $router->post('/login', [AuthController::class, 'login']);
     $router->get('/inscription', [AuthController::class, 'showInscription']);
     $router->post('/inscription', [AuthController::class, 'inscription']);
+    $router->get('/mot-de-passe-oublie', [AuthController::class, 'showMotDePasseOublie']);
+    $router->post('/mot-de-passe-oublie', [AuthController::class, 'demanderMotDePasseOublie']);
+    $router->get('/reinitialiser-mot-de-passe', [AuthController::class, 'showReinitialiser']);
+    $router->post('/reinitialiser-mot-de-passe', [AuthController::class, 'reinitialiser']);
+    $router->get('/verifier-email', [CompteController::class, 'verifierEmail']);
 
     // Connexion obligatoire
     $router->group('', function (Router $router) use ($app, $session) {
@@ -81,6 +88,7 @@ $router->group('', function (Router $router) use ($app, $session) {
                 echo "Espace administrateur";
             });
         }, [$adminRoleGuard]);
+        $router->get('/admin/journal', [AdminJournalController::class, 'index'])->addMiddleware($adminRoleGuard);
 
         $router->group('/gestionnaire', function (Router $router) {
             $router->get('', function () {
