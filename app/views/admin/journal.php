@@ -36,7 +36,7 @@ $date = htmlspecialchars((string) ($date ?? ''), ENT_QUOTES, 'UTF-8');
                         <td><?= htmlspecialchars((string) $ligne['cree_le'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) ($ligne['utilisateur'] ?? 'Système'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) $ligne['action'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars((string) ($ligne['cible_type'] ?? '') . ' #' . (string) ($ligne['cible_id'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string) ($ligne['cible_nom'] ?? $ligne['cible_type'] ?? 'Action générale'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) ($ligne['details'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>
                 <?php endforeach; ?>

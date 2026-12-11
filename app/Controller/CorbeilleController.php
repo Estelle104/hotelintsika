@@ -22,8 +22,16 @@ final class CorbeilleController
     public function index(): void
     {
         $elements = [];
-        foreach (['plat', 'categorie', 'client', 'commande'] as $table) {
-            $stmt = $this->db->query("SELECT id, nom, supprime_le FROM {$table} WHERE supprime_le IS NOT NULL ORDER BY supprime_le DESC");
+        $tables = [
+            'plat' => 'nom',
+            'client' => 'nom',
+            'commande' => "'Commande #' || id",
+        ];
+        foreach ($tables as $table => $label) {
+            $stmt = $this->db->query(
+                "SELECT id, {$label} AS nom, supprime_le FROM {$table}
+                 WHERE supprime_le IS NOT NULL ORDER BY supprime_le DESC"
+            );
             if ($stmt !== false) {
                 foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $ligne) {
                     $elements[] = ['table' => $table, 'id' => $ligne['id'], 'nom' => $ligne['nom'] ?? ('Commande #' . $ligne['id']), 'date' => $ligne['supprime_le']];
@@ -42,7 +50,7 @@ final class CorbeilleController
     {
         $table = (string) ($this->app->request()->data->table ?? '');
         $id = filter_var($this->app->request()->data->id ?? '', FILTER_VALIDATE_INT);
-        if (!in_array($table, ['plat', 'categorie', 'client', 'commande'], true) || !is_int($id) || $id < 1) {
+        if (!in_array($table, ['plat', 'client', 'commande'], true) || !is_int($id) || $id < 1) {
             $this->app->halt(400, 'Élément invalide.');
             return;
         }

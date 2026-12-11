@@ -28,7 +28,7 @@ final class AdminJournalController
         $userId = filter_var($this->app->request()->query->utilisateur ?? '', FILTER_VALIDATE_INT);
         $date = trim((string) ($this->app->request()->query->date ?? ''));
 
-        $where = [];
+        $where = ["j.action NOT IN ('connexion_reussie', 'connexion_echouee')"];
         $params = [];
         if ($action !== '') {
             $where[] = 'j.action = ?';
@@ -51,10 +51,18 @@ final class AdminJournalController
         $page = min($page, $pages);
 
         $stmt = $this->db->prepare(
-            'SELECT j.id, j.action, j.cible_type, j.cible_id, j.details, j.cree_le,
-                    j.id_utilisateur, u.nom AS utilisateur
+            "SELECT j.id, j.action, j.cible_type, j.cible_id, j.details, j.cree_le,
+                    j.id_utilisateur, u.nom AS utilisateur,
+                    CASE j.cible_type
+                        WHEN 'plat' THEN (SELECT nom FROM plat WHERE id = j.cible_id)
+                        WHEN 'client' THEN (SELECT nom FROM client WHERE id = j.cible_id)
+                        WHEN 'categorie' THEN (SELECT libelle FROM categorie WHERE id = j.cible_id)
+                        WHEN 'commande' THEN 'Commande #' || j.cible_id
+                        WHEN 'utilisateur' THEN (SELECT nom FROM utilisateur WHERE id = j.cible_id)
+                        ELSE NULL
+                    END AS cible_nom
              FROM journal_actions j
-             LEFT JOIN utilisateur u ON u.id = j.id_utilisateur' . $condition . '
+             LEFT JOIN utilisateur u ON u.id = j.id_utilisateur" . $condition . '
              ORDER BY j.id DESC LIMIT ? OFFSET ?'
         );
         foreach ($params as $key => $value) {

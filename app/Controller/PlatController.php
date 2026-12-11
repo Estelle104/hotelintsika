@@ -11,6 +11,7 @@ use PDO;
 use PDOException;
 use RuntimeException;
 use App\Utils\UserRole;
+use App\Utils\Journal;
 
 class PlatController
 {
@@ -419,6 +420,12 @@ class PlatController
             return;
         }
 
+        (new Journal($this->db))->enregistrer(
+            (int) $this->session->get('utilisateur_id'),
+            'plat_modifie',
+            'plat',
+            $validatedId
+        );
         $this->app->redirect($this->baseUrl() . 'gestionnaire/plats?status=updated');
     }
 
@@ -780,6 +787,12 @@ class PlatController
             $id
         ]);
 
+        (new Journal($this->db))->enregistrer(
+            (int) $this->session->get('utilisateur_id'),
+            'plat_modifie',
+            'plat',
+            $id
+        );
         $this->app->json(['success' => true, 'message' => 'Plat modifié avec succès.']);
     }
 

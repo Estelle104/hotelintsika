@@ -22,13 +22,11 @@
 
 ## Prérequis : niveau 3, partie 1 validée
 
-- [ ] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
-- [ ] Vérification de l'adresse e-mail fonctionnelle
-- [ ] Journal des actions sensibles consultable par l'administrateur
-- [ ] Historique des changements de statut visible dans le détail d'une commande
+- [x] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
+- [x] Vérification de l'adresse e-mail fonctionnelle
+- [x] Journal des actions sensibles consultable par l'administrateur
+- [x] Historique des changements de statut visible dans le détail d'une commande
 - [ ] Les tests de sécurité de la partie 1 sont réussis
-
-**Points de la partie 1 encore fragiles à corriger avant de continuer :** …
 
 ---
 
@@ -94,7 +92,7 @@ WHERE supprime_le IS NULL AND stock IS NOT NULL AND stock <= 5;
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Table des préférences (`preference_utilisateur`) ajoutée au schéma | [x] | 11-12-26 | ETU004185 + ETU004219 |
-| Choix de la langue (français et anglais) | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Choix de la langue (français) | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Activation et désactivation des notifications | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Préférences enregistrées côté serveur | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Préférences retrouvées après reconnexion | [x] | 11-12-26 | ETU004185 + ETU004219 |
@@ -166,15 +164,15 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Corbeille et alertes | ChatGPT/Codex | Verifie les fonctionnalités que tout est ok et coherent de la partie 2. | Vérification PHP et exécution de PHPUnit. | fonctionnalite manquante:Ajout de la corbeille, restauration, alertes et correction de la requête selon les colonnes réelles. |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Une première requête de corbeille supposait que toutes les tables possédaient une colonne `nom`. L’erreur a été repérée grâce à PDO et corrigée en utilisant des requêtes adaptées aux tables.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+L'IA quand on lui dit un truc generale , il fait n'importe quoi et fait des truc inutile et redondant, il ne cherche pas reutiliser mais toujours de creer
 
 ---
 
@@ -184,7 +182,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11-12-26 | Non précisée | Ajout de la corbeille administrateur, restauration des plats, clients et commandes, alertes de stock faible et commandes en retard. | Journaliser les restaurations, ajouter les tests dédiés et créer `schema.sql` et `seed.sql`. | Erreur de colonne dans la corbeille corrigée. |
 
 ---
 
@@ -192,19 +190,19 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Backend, base de données, sécurité et tests. |
+| Membre 2 (ETU 2) | Interfaces, alertes, responsive et documentation. |
 
 ---
 
 ## Bilan final du projet
 
-**Points réussis :** …
+**Points réussis :** Les préférences utilisateur, la gestion hors connexion, la corbeille administrateur, la restauration et les alertes du tableau de bord sont disponibles. Les tests PHPUnit passent.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Les différences de colonnes entre les tables ont provoqué une erreur dans la première version de la corbeille. La cohérence entre les migrations, les vues et les fichiers Markdown demande aussi une vérification régulière.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une fonctionnalité visible doit avoir une route, un contrôleur, une requête sécurisée et une vue. Les données doivent être validées côté serveur.
 
-**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** …
+**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** Les propositions sont maintenant comparées aux migrations, aux routes et aux tests avant d’être conservées.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Valider la règle de restauration des données liées, le format des fichiers SQL et les preuves des tests hors connexion et sur téléphone.
