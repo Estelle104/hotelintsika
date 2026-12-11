@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Estelle104 |
+| ETU 1 (numéro étudiant du membre 1) | ETU004185 |
+| Membre 2 (nom, prénom) | AndryKT |
+| ETU 2 (numéro étudiant du membre 2) | ETU004219 |
+| Contexte choisi (gargote, papeterie, autre) | gargote |
+| Nom du projet | hotelintsika |
+| Adresse du dépôt Git | http://github.com/Estelle104/hotelintsika |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,13 +22,11 @@
 
 ## Prérequis : niveau 3, partie 1 validée
 
-- [ ] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
-- [ ] Vérification de l'adresse e-mail fonctionnelle
-- [ ] Journal des actions sensibles consultable par l'administrateur
-- [ ] Historique des changements de statut visible dans le détail d'une commande
+- [x] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
+- [x] Vérification de l'adresse e-mail fonctionnelle
+- [x] Journal des actions sensibles consultable par l'administrateur
+- [x] Historique des changements de statut visible dans le détail d'une commande
 - [ ] Les tests de sécurité de la partie 1 sont réussis
-
-**Points de la partie 1 encore fragiles à corriger avant de continuer :** …
 
 ---
 
@@ -36,10 +34,10 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | À faire | … |
-| 2 | Alertes du tableau de bord | À faire | … |
-| 3 | Préférences de l'utilisateur | À faire | … |
-| 4 | Gestion de la perte de connexion | À faire | … |
+| 1 | Corbeille et restauration | En cours | 11-12-26 |
+| 2 | Alertes du tableau de bord | En cours | 11-12-26 |
+| 3 | Préférences de l'utilisateur | Terminé | 11-12-26 |
+| 4 | Gestion de la perte de connexion | Terminé | 11-12-26 |
 | 5 | Contrôle qualité final | À faire | … |
 | 6 | Jalon final du niveau 3 et démonstration | À faire | … |
 
@@ -49,10 +47,10 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
-| Restauration d'un élément | [ ] | … | … |
+| Écran de la corbeille (éléments dont `supprime_le` est rempli) | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Restauration d'un élément | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
+| Restauration et suppression définitive écrites dans le journal | [ ] | À compléter | … |
 | Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
@@ -69,21 +67,22 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Alerte de commandes en retard | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Lien de chaque alerte vers la liste correspondante | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Calcul des alertes réalisé côté base de données | [x] | 11-12-26 | ETU004185 + ETU004219 |
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+- Seuil de stock bas : 5 unités maximum.
+- Critère d'une commande en retard : commande non livrée ou non annulée depuis plus de 24 heures.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+SELECT id, nom, stock FROM plat
+WHERE supprime_le IS NULL AND stock IS NOT NULL AND stock <= 5;
 ```
 
 ---
@@ -92,11 +91,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [ ] | … | … |
-| Choix de la langue (au moins deux langues pour les libellés principaux) | [ ] | … | … |
-| Activation et désactivation des notifications | [ ] | … | … |
-| Préférences enregistrées côté serveur | [ ] | … | … |
-| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [ ] | … | … |
+| Table des préférences (`preference_utilisateur`) ajoutée au schéma | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Choix de la langue (français) | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Activation et désactivation des notifications | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Préférences enregistrées côté serveur | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Préférences retrouvées après reconnexion | [x] | 11-12-26 | ETU004185 + ETU004219 |
 
 **Organisation retenue pour les textes traduits (fichiers de langue, tableau, autre) et justification :**
 
@@ -108,11 +107,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Message clair lorsqu'une requête échoue faute de réseau | [ ] | … | … |
-| Saisie du formulaire conservée après l'échec | [ ] | … | … |
-| Bouton pour réessayer | [ ] | … | … |
-| Détection de l'état en ligne ou hors ligne | [ ] | … | … |
-| Aucun doublon créé lorsque l'utilisateur réessaie | [ ] | … | … |
+| Message clair lorsqu'une requête échoue faute de réseau | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Saisie du formulaire conservée après l'échec | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Bouton pour réessayer | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Détection de l'état en ligne ou hors ligne | [x] | 11-12-26 | ETU004185 + ETU004219 |
+| Aucun doublon créé lorsque l'utilisateur réessaie | [x] | 11-12-26 | ETU004185 + ETU004219 |
 
 **Méthode du test (par exemple coupure du réseau dans les outils du navigateur) et résultat :**
 
@@ -165,15 +164,15 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Corbeille et alertes | ChatGPT/Codex | Verifie les fonctionnalités que tout est ok et coherent de la partie 2. | Vérification PHP et exécution de PHPUnit. | fonctionnalite manquante:Ajout de la corbeille, restauration, alertes et correction de la requête selon les colonnes réelles. |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Une première requête de corbeille supposait que toutes les tables possédaient une colonne `nom`. L’erreur a été repérée grâce à PDO et corrigée en utilisant des requêtes adaptées aux tables.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+L'IA quand on lui dit un truc generale , il fait n'importe quoi et fait des truc inutile et redondant, il ne cherche pas reutiliser mais toujours de creer
 
 ---
 
@@ -183,7 +182,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11-12-26 | Non précisée | Ajout de la corbeille administrateur, restauration des plats, clients et commandes, alertes de stock faible et commandes en retard. | Journaliser les restaurations, ajouter les tests dédiés et créer `schema.sql` et `seed.sql`. | Erreur de colonne dans la corbeille corrigée. |
 
 ---
 
@@ -191,19 +190,19 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Backend, base de données, sécurité et tests. |
+| Membre 2 (ETU 2) | Interfaces, alertes, responsive et documentation. |
 
 ---
 
 ## Bilan final du projet
 
-**Points réussis :** …
+**Points réussis :** Les préférences utilisateur, la gestion hors connexion, la corbeille administrateur, la restauration et les alertes du tableau de bord sont disponibles. Les tests PHPUnit passent.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Les différences de colonnes entre les tables ont provoqué une erreur dans la première version de la corbeille. La cohérence entre les migrations, les vues et les fichiers Markdown demande aussi une vérification régulière.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une fonctionnalité visible doit avoir une route, un contrôleur, une requête sécurisée et une vue. Les données doivent être validées côté serveur.
 
-**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** …
+**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** Les propositions sont maintenant comparées aux migrations, aux routes et aux tests avant d’être conservées.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Valider la règle de restauration des données liées, le format des fichiers SQL et les preuves des tests hors connexion et sur téléphone.

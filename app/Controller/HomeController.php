@@ -295,6 +295,28 @@ class HomeController
             }
         }
 
+        $stockBas = [];
+        try {
+            $stockStmt = $this->db->query(
+                'SELECT id, nom, stock FROM plat
+                 WHERE supprime_le IS NULL AND stock IS NOT NULL AND stock <= 5
+                 ORDER BY stock, nom'
+            );
+            $stockBas = $stockStmt === false ? [] : $stockStmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable) {
+            $stockBas = [];
+        }
+
+        $retardStmt = $this->db->query(
+            "SELECT c.id, c.date_commande FROM commande c
+             LEFT JOIN statut s ON s.id = c.id_statut
+             WHERE c.supprime_le IS NULL
+               AND COALESCE(s.libelle, '') NOT IN ('LIVREE', 'ANNULEE')
+               AND c.date_commande < datetime('now', '-1 day')
+             ORDER BY c.date_commande"
+        );
+        $commandesEnRetard = $retardStmt === false ? [] : $retardStmt->fetchAll(PDO::FETCH_ASSOC);
+
         $this->app->render('accueil-gestionnaire', [
             'baseUrl' => $this->config->baseUrl(),
             'cspNonce' => (string) $this->app->get('csp_nonce'),
@@ -309,6 +331,8 @@ class HomeController
             'nombrePlatsDisponibles' => $platsDisponibles,
             'commandes' => $commandes,
             'plats' => $plats,
+            'stockBas' => $stockBas,
+            'commandesEnRetard' => $commandesEnRetard,
         ]);
     }
 

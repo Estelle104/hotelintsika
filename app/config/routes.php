@@ -21,6 +21,7 @@ use App\Controller\PanierController;
 use App\Controller\ProfileController;
 use App\Controller\CompteController;
 use App\Controller\AdminJournalController;
+use App\Controller\CorbeilleController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -89,6 +90,8 @@ $router->group('', function (Router $router) use ($app, $session) {
             });
         }, [$adminRoleGuard]);
         $router->get('/admin/journal', [AdminJournalController::class, 'index'])->addMiddleware($adminRoleGuard);
+        $router->get('/admin/corbeille', [CorbeilleController::class, 'index'])->addMiddleware($adminRoleGuard);
+        $router->post('/admin/corbeille/restaurer', [CorbeilleController::class, 'restaurer'])->addMiddleware($adminRoleGuard);
 
         $router->group('/gestionnaire', function (Router $router) {
             $router->get('', function () {
