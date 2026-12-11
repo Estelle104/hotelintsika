@@ -4,6 +4,7 @@ $activePage = 'plats';
 $plats = is_array($plats ?? null) ? $plats : [];
 $categories = is_array($categories ?? null) ? $categories : [];
 $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
+$cspNonce = htmlspecialchars((string) ($cspNonce ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -14,6 +15,7 @@ $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $baseUrl ?>style.css">
+    <script src="<?= $baseUrl ?>catalogue.js" nonce="<?= $cspNonce ?>" defer></script>
 </head>
 <body>
     <div class="appli">
@@ -87,7 +89,7 @@ $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
                                     </td>
                                     <td class="actions-tableau">
                                         <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/plats/modifier/<?= (int) $plat['id'] ?>">Modifier</a>
-                                        <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post">
+                                        <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post" data-confirm="Êtes-vous sûr de vouloir supprimer ce plat ?">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <button class="btn danger petit" type="submit">Supprimer</button>
                                         </form>

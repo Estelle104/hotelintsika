@@ -1,6 +1,15 @@
 document.addEventListener('submit', async (event) => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.dataset.apiMethod || !form.dataset.apiUrl) {
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+        event.preventDefault();
+        return;
+    }
+
+    if (!form.dataset.apiMethod || !form.dataset.apiUrl) {
         return;
     }
 

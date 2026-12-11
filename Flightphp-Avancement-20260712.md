@@ -24,14 +24,14 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Organisation du binôme | À faire | … |
-| 2 | Environnement installé | À faire | … |
-| 3 | Premier « Hello » avec Flight | À faire | … |
-| 4 | Cahier des charges lu et note de recherche commencée | À faire | … |
-| 5 | Modèle de données et base SQLite | À faire | … |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | À faire | … |
-| 8 | Maquettes et retours visuels | À faire | … |
-| 9 | Jalon de fin de séance | À faire | … |
+| 2 | Environnement installé | Terminé | 08-11-26 |
+| 3 | Premier « Hello » avec Flight | Terminé | 08-11-26 |
+| 4 | Cahier des charges lu et note de recherche commencée | Terminé | 08-11-26 |
+| 5 | Modèle de données et base SQLite | Terminé | 08-11-26 |
+| 6 | Première entité de bout en bout (clients) | Terminé | 08-11-26 |
+| 7 | Authentification et rôles | Terminé | 08-11-26 |
+| 8 | Maquettes et retours visuels | Terminé | 08-11-26 |
+| 9 | Jalon de fin de séance | Terminé | 08-11-26 |
 
 ---
 
@@ -45,7 +45,8 @@
 **Répartition du travail pour cette étape :** …
 ```
 Estelle104 : Creation du depot Git , partage 
-AndryKT: gitignore , initialisation de flight 
+AndryKT: gitignore , initialisation de flight
+Conception + visuel ensemble  
 ```
 **Difficultés rencontrées :** …
 ```
@@ -129,13 +130,13 @@ Les requetes sont envoyer depuis le navigateur , une requete est associer a une 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Liste | [x] | 08-11-26 | ETU004185 , ETU004219 |
+| Pagination | [x] | 11-11-26 | ETU004219 |
+| Détail | [x] | 11-11-26 | ETU004185 , ETU004219 |
+| Page 404 pour un identifiant inexistant | [x] | 11-11-26 | ETU004185 , ETU004219 |
+| Formulaire de création avec validation côté serveur | [x] | 08-11-26 | ETU004185 , ETU004219 |
+| Modification | [x] | 08-11-26 | ETU004185 , ETU004219 |
+| Suppression avec confirmation | [x] | 11-11-26 | ETU004185 , ETU004219 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
