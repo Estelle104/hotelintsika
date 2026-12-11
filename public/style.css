@@ -81,6 +81,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .barre-date{font-size:.78rem;color:var(--gris);margin-top:6px}
 .fil-ariane{display:flex;gap:7px;align-items:center;flex-wrap:wrap;color:var(--gris);margin:-10px 0 14px}
 .fil-ariane a{color:var(--vert);text-decoration:none}
+.etat-reseau{display:flex;gap:10px;align-items:center}
 .historique-commande{padding-left:22px}
 .historique-commande li{padding:8px 0}
 .historique-commande span{display:block;color:var(--gris);font-size:.9rem}

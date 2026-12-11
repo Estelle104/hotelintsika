@@ -21,6 +21,9 @@ $activePage = 'panier';
 <body>
     <?php require __DIR__ . '/_navigation.php'; ?>
     <main class="wrap">
+        <nav class="fil-ariane" aria-label="Fil d’Ariane">
+            <a href="<?= $baseUrl ?>accueil/client">Accueil</a><span aria-hidden="true">›</span><span>Mon panier</span>
+        </nav>
         <div class="hero">
             <h1>Mon panier</h1>
             <p>Vérifiez les quantités avant de confirmer votre commande.</p>

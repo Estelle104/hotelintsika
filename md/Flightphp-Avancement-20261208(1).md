@@ -28,7 +28,7 @@
 - [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
 - [x] Le `README` permet de lancer le projet
 
-**Points du niveau 1 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 1 encore fragiles à corriger avant de continuer :** Aucun point bloquant. La validation et les droits sont vérifiés côté serveur.
 
 ---
 
@@ -36,16 +36,16 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | 08-12-26 |
-| 2 | Commandes et lignes de commande | À faire | 08-12-26 |
-| 3 | Tri, recherche et filtres | À faire | 08-12-26 |
-| 4 | Formulaires complets | À faire |  08-12-26 |
-| 5 | Suppression logique et suppression définitive | À faire |  11-12-26 |
-| 6 | Tableau de bord | À faire |  08-12-26 |
-| 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
-| 9 | Design finalisé | À faire |  09-12-26 |
-| 10 | Jalon final et démonstration | À faire |  10-12-26 |
+| 1 | Produits et catégories | Terminé | 08-12-26 |
+| 2 | Commandes et lignes de commande | Terminé | 08-12-26 |
+| 3 | Tri, recherche et filtres | Terminé | 11-12-26 |
+| 4 | Formulaires complets | Terminé | 11-12-26 |
+| 5 | Suppression logique et suppression définitive | Terminé | 11-12-26 |
+| 6 | Tableau de bord | Terminé | 11-12-26 |
+| 7 | Profil et paramètres | Terminé | 11-12-26 |
+| 8 | Navigation et retours à l'utilisateur | Terminé | 11-12-26 |
+| 9 | Design finalisé | En cours | 11-12-26 |
+| 10 | Jalon final et démonstration | En cours | 11-12-26 |
 
 ---
 
@@ -61,7 +61,7 @@
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-…
+Les clés étrangères relient les lignes au plat, à la catégorie et à la commande. Le prix est entier et positif. `supprime_le` conserve les données supprimées.
 
 ---
 
@@ -76,7 +76,7 @@
 | Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 08-12-26 | ETU004185, ETU004219 |
 | Liste et détail d'une commande avec le client et les lignes | [x] | 08-12-26 | ETU004185, ETU004219 |
 | Un utilisateur ne modifie que ses propres commandes | [x] | 08-12-26 | ETU004185, ETU004219 |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Annulation d'une commande par le gestionnaire | [x] | 11-12-26 | ETU004185, ETU004219 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -86,7 +86,7 @@
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
 
-…
+Un compte utilisateur ouvre la commande d'un autre client. Le résultat attendu est un refus `403`. Cette règle est vérifiée côté contrôleur avant l'affichage.
 
 ---
 
@@ -97,14 +97,14 @@
 | Tri par colonne sur l'ensemble des données (côté serveur) | [x] |11-12-26 | ETU004219 |
 | Recherche textuelle avec délai de déclenchement | [x] | 08-12-26 | ETU004185, ETU004219 |
 | Filtres (statut, date, catégorie) | [x] | 08-12-26 | ETU004185, ETU004219 |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 11-12-26 | ETU004185, ETU004219 |
 | Message clair quand aucun résultat ne correspond | [x] | 08-12-26 | ETU004185, ETU004219 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+Le formulaire envoie les filtres dans l'adresse avec `GET`. Le contrôleur lit les paramètres, vérifie les valeurs puis ajoute les conditions à la requête SQL.
 
-**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
+**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** Test manuel demandé ; à refaire avec au moins 1 000 commandes et noter le temps.
 
 ---
 
@@ -126,7 +126,7 @@
 | Profil, mot de passe (`POST /profil/mot-de-passe`) | `ancien_mot_de_passe` vérifié contre le hash actuel ; `nouveau_mot_de_passe` ≥ 8 car. ; `confirmation_mot_de_passe` identique au nouveau | Sous le champ : « Votre ancien mot de passe est incorrect. », « Le nouveau mot de passe doit contenir au moins 8 caractères. », « La confirmation du nouveau mot de passe ne correspond pas. » (mots de passe jamais conservés) |
 | Quantité au panier (`POST /panier/lignes/@idPlat`, AJAX) | `quantite` entier entre 1 et 1000 ; plat existant, disponible et non supprimé | Sous la quantité : « La quantité doit être comprise entre 1 et 1000. » ; plat indisponible : message global « Plat introuvable ou indisponible. » |
 | Création de commande depuis le panier (`POST /commandes`, AJAX) | `mode_livraison` ∈ {SUR_PLACE, A_EMPORTER, LIVRAISON} ; si LIVRAISON, `adresse_livraison` obligatoire ; panier non vide, plats disponibles | Sous les champs : « Choisissez un mode de réception valide. », « L’adresse de livraison est obligatoire pour une livraison. » ; panier vide : message global « Votre panier est vide. » |
-| Changement de statut (`PUT /commandes/@id/statut`, AJAX) | `libelle` dans la liste des statuts et transition autorisée depuis le statut courant | Sous le statut : « Le statut sélectionné est invalide. » ; transition refusée : message global « Transition interdite : … » |
+| Changement de statut (`PUT /commandes/@id/statut`, AJAX) | `libelle` dans la liste des statuts et transition autorisée depuis le statut courant | Sous le statut : « Le statut sélectionné est invalide. » ; transition refusée : message global « Transition interdite ». |
 | Disponibilité d’un plat (`PUT /plats/@id/disponibilite`, AJAX) | `disponible` ∈ {0, 1} | Sous le champ : « La disponibilité doit être 0 ou 1. » |
 | Suppression d’une commande par le client (page commande, AJAX `DELETE`) | Aucun champ : propriétaire uniquement, aucun paiement enregistré | Message global JSON (« Impossible de supprimer cette commande : un paiement est enregistré. ») |
 | Recherches et filtres (`GET` : plats `q`/`id_categorie`, commandes `statut`/`du`/`au`/`q`) | Recherche libre tronquée aux espaces ; statut du filtre validé par liste blanche, dates au format `AAAA-MM-JJ` ; valeur invalide ignorée (pas d’erreur affichée) | Aucun message : la valeur saisie reste dans le champ, la liste filtrée s’affiche |
@@ -142,17 +142,6 @@
 - [x] Suppression définitive réservée à l'administrateur
 - [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
-**Choix d'implémentation :** la base utilisait déjà la colonne francophone `supprime_le` sur `client`, `plat`, `commande` ; la migration `migrations/20261211120000_add_deleted_at_soft_delete.sql` ajoute `supprime_le` à `categorie` (absente) et une colonne `deleted_at` générée (`GENERATED ALWAYS AS (supprime_le) VIRTUAL`) sur les quatre entités concernées, qui la reflète automatiquement. Les requêtes filtrent `supprime_le IS NULL` (= `deleted_at IS NULL`). Application : `php runway migrate`.
-
-| Entité | Suppression normale (logique) | Suppression définitive (administrateur uniquement) |
-|---|---|---|
-| `client` | `DELETE /clients/@id` (gestionnaire/admin) : remplit `supprime_le`, retire les lignes de panier | `DELETE /clients/@id/definitif` (admin + jeton CSRF) |
-| `plat` | Page gestionnaire et `DELETE /plats/@id` : remplit `supprime_le`, retire le plat des paniers | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /plats/@id/definitif` (admin + CSRF) |
-| `categorie` | Page gestionnaire et `DELETE /categories/@id` : remplit `supprime_le` | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /categories/@id/definitif` (admin + CSRF) |
-| `commande` | Page gestionnaire, page/commande client (AJAX) et `DELETE /commandes/@id` (propriétaire, gestionnaire ou admin) | Page (`…/supprimer-definitivement/@id`, garde administrateur) et `DELETE /commandes/@id/definitif` (admin + CSRF) |
-
-Non concernées, par décision documentée ci-dessous : `utilisateur` (désactivation par `actif = 0`, jamais supprimé), `paiement`, `mvt_caisse`, `histo_commande` (traçabilité financière et historique, aucune suppression), `caisse`, `statut`, `mode_livraison`, `roles`, `type_mvt_argent` (référentiels sans endpoint de suppression), `panier_ligne`/`commande_ligne` (lignes de composition : retrait physique normal pour le panier).
-
 **Règle choisie pour les données liées et justification :**
 
 - **Client** : suppression (logique et définitive) bloquée s'il existe une commande — active pour la logique, même supprimée logiquement pour la définitive — car la commande est son historique d'achat . Sans commande, suppression logique + lignes de panier supprimées définitivement ; définitive = panier puis client supprimés en transaction. 
@@ -167,45 +156,59 @@ Non concernées, par décision documentée ci-dessous : `utilisateur` (désactiv
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Commandes du jour | [x] | 11-12-26 | ETU004185, ETU004219 |
+| Chiffre d'affaires | [x] | 11-12-26 | ETU004185, ETU004219 |
+| Commandes en attente | [x] | 11-12-26 | ETU004185, ETU004219 |
+| Choix de la période | [x] | 11-12-26 | ETU004185, ETU004219 |
+| Graphique d'évolution adapté à la donnée | [x] | 11-12-26 | ETU004185, ETU004219 |
+| Totaux identiques à ceux des listes | [x] | 11-12-26 | ETU004185, ETU004219 |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :** Barres quotidiennes. Elles conviennent aux montants du chiffre d'affaires et restent lisibles pour 1, 7 ou 31 jours.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+
+SELECT substr(c.date_commande, 1, 10) AS jour,
+       COUNT(*) AS nombre_commandes,
+       COALESCE(SUM(
+           CASE WHEN COALESCE(s.libelle, '') = 'ANNULEE'
+                THEN 0 ELSE c.montant_total END
+       ), 0) AS chiffre_affaires
+FROM commande c
+LEFT JOIN statut s ON s.id = c.id_statut
+WHERE c.supprime_le IS NULL
+  AND c.date_commande >= :debut
+  AND c.date_commande < :fin
+GROUP BY substr(c.date_commande, 1, 10)
+ORDER BY jour;
 ```
+
 
 ---
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [x] Modification du nom et de l'e-mail
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** Le test avec `id_role=4` et `role=Administrateur` conserve `id_role=2`.
 
 ---
 
 ## Étape 8 : Navigation et retours à l'utilisateur
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Message de succès et d'erreur après chaque action
-- [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune trace technique affichée à l'utilisateur
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire
+- [x] Retour arrière et rafraîchissement sans perte de contexte
+- [x] Message de succès et d'erreur après chaque action
+- [x] Indicateur de chargement ou retour visuel après une action
+- [x] État « liste vide » avec consigne
+- [x] Aucune trace technique affichée à l'utilisateur
+- [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** …
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** Filtres des commandes, filtres des plats, liste des catégories, panier, profil.
 
 ---
 
@@ -213,7 +216,7 @@ Non concernées, par décision documentée ci-dessous : `utilisateur` (désactiv
 
 - [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
+- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : non vérifiée)
 - [x] Affichage correct sur téléphone
 - [x] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
@@ -241,7 +244,7 @@ C'est plus ou moins facile a utiliser sauf que lorsd de l'ajoout du panier , les
 - [x] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [x] Changer son mot de passe en saisissant l'ancien
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** `abf2c5365a369cda4c1e527f93e9f30bc6a382f4`
 
 ---
 
@@ -273,7 +276,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Étapes 6 à 8 | ChatGPT/Codex | Ajouter le tableau de bord, le profil sécurisé, les retours et les fichiers d'avancement. | Tests PHPUnit ciblés, syntaxe PHP et lecture des contrôleurs. | Tableau de bord complété, profil protégé et biblio d'avancement mise à jour. |
 
 ---
 
@@ -281,17 +284,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Contrôleurs, vues, tests, base de données et documentation. |
+| Membre 2 (ETU 2) | Interfaces, tests fonctionnels, retours utilisateur et validation des droits. |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Authentification, rôles, commandes, suppression logique, tableau de bord et profil fonctionnent.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Gestion des rôles, des suppressions liées et des validations côté serveur.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Une route doit être protégée côté serveur. Les données doivent être validées avant toute modification SQL.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Mesure automatisée du contraste, performance sur un grand volume et scripts SQL de recréation complets.

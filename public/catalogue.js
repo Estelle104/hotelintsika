@@ -85,6 +85,9 @@ document.addEventListener('submit', async (event) => {
         if (submitButton instanceof HTMLButtonElement) {
             submitButton.disabled = true;
         }
+        return;
+    }
+
     if (!form.dataset.apiMethod || !form.dataset.apiUrl) {
         return;
     }
@@ -160,7 +163,9 @@ document.addEventListener('submit', async (event) => {
         const erreursPlacees = error instanceof Error
             && afficherErreursDeChamps(form, error.erreurs);
         if (!erreursPlacees && feedback instanceof HTMLElement) {
-            feedback.textContent = error instanceof Error ? error.message : 'Une erreur inattendue est survenue.';
+            feedback.textContent = !navigator.onLine
+                ? 'Vous êtes hors ligne. Vérifiez votre connexion puis réessayez.'
+                : (error instanceof Error ? error.message : 'Une erreur inattendue est survenue.');
             feedback.dataset.kind = 'error';
             feedback.hidden = false;
         }

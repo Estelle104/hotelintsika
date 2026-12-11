@@ -17,6 +17,9 @@ $activePage = 'commandes';
     <div class="appli">
         <?php require dirname(__DIR__) . '/_navigation.php'; ?>
         <main class="principal">
+            <nav class="fil-ariane" aria-label="Fil d’Ariane">
+                <a href="<?= $baseUrl ?>accueil/gestionnaire">Tableau de bord</a><span aria-hidden="true">›</span><span>Commandes</span>
+            </nav>
             <header><div><p class="sur-titre">Service</p><h1>Commandes</h1></div></header>
             <?php if (($message ?? '') !== ''): ?>
                 <p class="note-maquette" role="status"><?= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8') ?></p>

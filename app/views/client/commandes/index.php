@@ -16,6 +16,9 @@ $activePage = 'commandes';
 <body>
     <?php require dirname(__DIR__) . '/_navigation.php'; ?>
     <main class="wrap">
+        <nav class="fil-ariane" aria-label="Fil d’Ariane">
+            <a href="<?= $baseUrl ?>accueil/client">Accueil</a><span aria-hidden="true">›</span><span>Mes commandes</span>
+        </nav>
         <div class="hero">
             <h1>Mes commandes</h1>
             <p>Retrouvez le statut et le détail de vos commandes précédentes.</p>

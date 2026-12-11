@@ -20,6 +20,9 @@ $activePage = 'menu';
 <body>
     <?php require __DIR__ . '/_navigation.php'; ?>
     <main class="wrap">
+        <nav class="fil-ariane" aria-label="Fil d’Ariane">
+            <a href="<?= $baseUrl ?>accueil/client">Accueil</a><span aria-hidden="true">›</span><span>Menu</span>
+        </nav>
         <div class="hero">
             <h1>Le menu</h1>
             <p>Choisissez vos plats et ajoutez-les à votre panier.</p>

@@ -22,6 +22,9 @@ $estAdministrateur = !empty($estAdministrateur);
     <div class="appli">
         <?php require dirname(__DIR__) . '/_navigation.php'; ?>
         <main class="principal">
+            <nav class="fil-ariane" aria-label="Fil d’Ariane">
+                <a href="<?= $baseUrl ?>accueil/gestionnaire">Tableau de bord</a><span aria-hidden="true">›</span><span>Plats et prix</span>
+            </nav>
             <header>
                 <div>
                     <p class="sur-titre">Gestion du menu</p>
