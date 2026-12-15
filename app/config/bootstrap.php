@@ -84,4 +84,16 @@ $router = $app->router();
 require __DIR__ . $ds . 'routes.php';
 require $projectRoot . $ds . 'app' . $ds . 'api' . $ds . 'routes.php';
 
+$app->map('notFound', function () use ($app): void {
+    $url = (string) $app->request()->url;
+
+    if (str_starts_with($url, '/api')) {
+        $app->json([
+            'success' => false,
+            'message' => 'Route introuvable',
+        ], 404);
+        return;
+    }
+});
+
 $app->start();
