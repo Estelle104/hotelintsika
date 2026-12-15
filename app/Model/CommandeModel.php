@@ -7,7 +7,7 @@ use flight\ActiveRecord;
 use PDO;
 use InvalidArgumentException;
 
-class Commande extends ActiveRecord
+class CommandeModel extends ActiveRecord
 {
 
     private const COLONNES = ['id_client', 'cree_par', 'date_commande', 'mode_livraison', 'adresse_livraison', 'id_statut', 'montant_total'];
