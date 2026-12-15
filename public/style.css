@@ -53,7 +53,7 @@ input,select{width:100%;padding:10px;border:1px solid var(--trait);border-radius
 .lateral .logo{color:#fff;display:block;margin:0 8px 22px}
 .lateral a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;color:#d4e5db;font-weight:600}
 .lateral a[aria-current],.lateral a:hover{background:rgba(255,255,255,.14);color:#fff}
-.navigation-gestion{display:block}
+.lateral .navigation-gestion,.lateral .navigation-administration{display:flex;flex-direction:column;align-items:stretch;gap:4px}
 .form-deconnexion{margin:0}
 .form-deconnexion button{display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#d4e5db;text-align:left;font:inherit;font-weight:600;cursor:pointer}
 .form-deconnexion button:hover{background:rgba(255,255,255,.14);color:#fff}
@@ -99,5 +99,5 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .formulaire-gestion textarea{width:100%;padding:10px;border:1px solid var(--trait);border-radius:8px;font:inherit;background:var(--fond);color:inherit;resize:vertical}
 .boutons-formulaire{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
 footer{border-top:1px solid var(--trait);padding:22px 0;color:var(--gris);margin-top:20px}
-@media(max-width:760px){.appli{grid-template-columns:1fr}.lateral{padding:12px}.lateral a{display:inline-block}.principal{padding:18px}.filtres{grid-template-columns:1fr}.champs-formulaire{grid-template-columns:1fr}.champ-large{grid-column:auto}.actions-tableau{white-space:normal}}
+@media(max-width:760px){.appli{grid-template-columns:1fr}.lateral{padding:12px}.lateral .logo{margin-bottom:12px}.lateral .navigation-gestion,.lateral .navigation-administration{display:flex;flex-direction:column;align-items:stretch}.principal{padding:18px}.filtres{grid-template-columns:1fr}.champs-formulaire{grid-template-columns:1fr}.champ-large{grid-column:auto}.actions-tableau{white-space:normal}}
 @media(prefers-reduced-motion:no-preference){.btn,.plat{transition:transform .15s}.plat:hover{transform:translateY(-3px)}}

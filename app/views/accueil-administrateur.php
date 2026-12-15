@@ -27,7 +27,7 @@ $comptes = is_array($comptes ?? null) ? $comptes : [];
 <body>
     <div class="appli">
         <aside class="lateral"><a class="logo" href="<?= $baseUrl ?>accueil/administrateur">HOTELINTSIKA</a>
-            <nav aria-label="Administration" style="display:block">
+            <nav aria-label="Administration" class="navigation-administration">
                 <a href="#" aria-current="page">Vue d'ensemble</a><a href="#comptes">Comptes</a><a href="#parametres">Paramètres</a><a href="<?= $baseUrl ?>admin/journal">Journal des actions</a><a href="<?= $baseUrl ?>admin/corbeille">Corbeille</a><a href="<?= $baseUrl ?>profil">Profil</a>
                 <form action="<?= $baseUrl ?>logout" method="post" class="form-deconnexion">
                     <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
