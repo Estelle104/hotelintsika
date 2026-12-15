@@ -11,8 +11,9 @@ class CommandeControllerV1
         Reponse::ok($liste, 200);
     }
 
-    public static function lire(int $id): void
+    public static function lire(string $id): void
     {
+        $id = (int) $id; 
         $commande = CommandeModel::trouver($id);
         if ($commande === null) {
             // Flight::halt(404, 'Commande non trouvée');
