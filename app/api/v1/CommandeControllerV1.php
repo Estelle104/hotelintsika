@@ -1,6 +1,6 @@
 <?php 
 
-use App\Model\Commande as CommandeModel;
+use App\Model\CommandeModel as CommandeModel;
 
 class CommandeControllerV1
 {

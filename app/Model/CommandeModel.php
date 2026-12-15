@@ -1,4 +1,6 @@
 <?php
+
+namespace App\Model;
 use Flight;
 
 class CommandeModel
