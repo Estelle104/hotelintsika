@@ -117,6 +117,10 @@ class MigrateCommand extends AbstractBaseCommand
         $files = [];
         foreach ($all as $file) {
             $name = basename($file);
+            if (in_array($name, ['table.sql', 'donnee.sql'], true)) {
+                continue;
+            }
+
             $isMysql = self::isMysqlMigrationName($name);
 
             if ($driver === 'mysql') {

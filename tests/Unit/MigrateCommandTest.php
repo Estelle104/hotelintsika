@@ -41,6 +41,8 @@ class MigrateCommandTest extends TestCase
             $this->migrationsDir . '/20240102000000_other.sql',
             "CREATE TABLE IF NOT EXISTS other (id INTEGER PRIMARY KEY);\n"
         );
+        file_put_contents($this->migrationsDir . '/table.sql', "CREATE TABLE bootstrap_schema (id INTEGER);\n");
+        file_put_contents($this->migrationsDir . '/donnee.sql', "INSERT INTO bootstrap_schema VALUES (1);\n");
     }
 
     protected function tearDown(): void
