@@ -11,18 +11,26 @@ use PDO;
 use Throwable;
 use App\Utils\UserRole;
 use RuntimeException;
+use App\Model\CommandeModel;
 
 class CommandeController
 {
     private Engine $app;
     private SimplePdo $db;
     private Session $session;
+    private CommandeModel $commandeModel;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(
+        Engine $app,
+        SimplePdo $db,
+        Session $session,
+        ?CommandeModel $commandeModel = null
+    )
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->commandeModel = $commandeModel ?? new CommandeModel($db);
     }
 
     /**
@@ -94,10 +102,7 @@ class CommandeController
 
     private function commandePossedeUnPaiement(int $idCommande): bool
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM paiement WHERE id_commande = ?');
-        $stmt->execute([$idCommande]);
-
-        return (int) $stmt->fetchColumn() > 0;
+        return $this->commandeModel->possedeUnPaiement($idCommande);
     }
 
     /**
@@ -144,16 +149,7 @@ class CommandeController
      */
     private function getClientId(int $utilisateurId): ?int
     {
-        $stmt = $this->db->prepare(
-            'SELECT id FROM client
-             WHERE id_utilisateur = ? AND supprime_le IS NULL'
-        );
-
-        $stmt->execute([$utilisateurId]);
-
-        $id = $stmt->fetchColumn();
-
-        return $id ? (int) $id : null;
+        return $this->commandeModel->trouverClientId($utilisateurId);
     }
 
     private function obtenirJetonCsrf(): string
@@ -383,57 +379,25 @@ class CommandeController
             return;
         }
 
-        $params = [$id];
-        $sql = 'SELECT c.*, cl.nom AS nom_client, s.libelle AS statut,
-                       ml.libelle AS mode_livraison
-                FROM commande c
-                INNER JOIN client cl ON cl.id = c.id_client
-                LEFT JOIN statut s ON s.id = c.id_statut
-                LEFT JOIN mode_livraison ml ON ml.id = c.mode_livraison
-                WHERE c.id = ? AND c.supprime_le IS NULL';
-
+        $clientId = null;
         if (!$estGestionnaire) {
             $clientId = $this->getClientId($utilisateurId);
             if ($clientId === null) {
                 $this->app->halt(403, 'Profil client introuvable.');
                 return;
             }
-            $sql .= ' AND c.id_client = ?';
-            $params[] = $clientId;
         }
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        $commande = $stmt->fetch(PDO::FETCH_ASSOC);
+        $details = $this->commandeModel->details((int) $id, $clientId);
+        $commande = $details['commande'];
+        $lignes = $details['lignes'];
+        $historique = $details['historique'];
 
         if (!$commande) {
             $this->app->halt(404, 'Commande introuvable.');
             return;
         }
 
-        $stmt = $this->db->prepare(
-            'SELECT cl.id_plat, p.nom, cl.quantite, cl.prix_unitaire,
-                    (cl.quantite * cl.prix_unitaire) AS sous_total
-             FROM commande_ligne cl
-             INNER JOIN plat p ON p.id = cl.id_plat
-             WHERE cl.id_commande = ?
-             ORDER BY p.nom'
-        );
-        $stmt->execute([$id]);
-        $lignes = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $stmt = $this->db->prepare(
-            'SELECT h.daty, s.libelle AS statut, a.libelle AS ancien_statut,
-                    u.nom AS modifie_par
-             FROM histo_commande h
-             INNER JOIN statut s ON s.id = h.id_statut
-             LEFT JOIN statut a ON a.id = h.ancien_statut_id
-             LEFT JOIN utilisateur u ON u.id = h.id_utilisateur
-             WHERE h.id_commande = ?
-             ORDER BY h.daty, h.id'
-        );
-        $stmt->execute([$id]);
-        $historique = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($historique as &$evenement) {
             $evenement['statut_affiche'] = $this->libelleStatut($evenement['statut'] ?? null);
             $evenement['ancien_statut_affiche'] = ($evenement['ancien_statut'] ?? null) !== null
@@ -1088,18 +1052,13 @@ class CommandeController
             return;
         }
 
-        $check = $this->db->prepare(
-            'SELECT id_client FROM commande WHERE id = ? AND supprime_le IS NULL'
-        );
-        $check->execute([$idCommande]);
-        $idClientCommande = $check->fetchColumn();
-
-        if (!$idClientCommande) {
+        $commande = $this->commandeModel->trouver((int) $idCommande);
+        if ($commande === null) {
             $this->app->json(['success' => false, 'message' => 'Commande introuvable.'], 404);
             return;
         }
 
-        if (!$this->estGestionnaire() && $this->getClientId($utilisateurId) !== (int) $idClientCommande) {
+        if (!$this->estGestionnaire() && $this->getClientId($utilisateurId) !== (int) $commande['id_client']) {
             $this->app->json(['success' => false, 'message' => 'Accès interdit à cette commande.'], 403);
             return;
         }
@@ -1112,11 +1071,7 @@ class CommandeController
             return;
         }
 
-        $stmt = $this->db->prepare(
-            'UPDATE commande SET supprime_le = CURRENT_TIMESTAMP
-             WHERE id = ? AND supprime_le IS NULL'
-        );
-        $stmt->execute([$idCommande]);
+        $this->commandeModel->supprimer((int) $idCommande);
 
         $this->app->json(['success' => true, 'message' => 'Commande supprimée.']);
     }
