@@ -1,0 +1,17 @@
+<?php
+
+declare (strict_types=1);
+namespace App\Model;
+
+use flight\ActiveRecord;
+use CrudModelTrait;
+/** @property int $id @property string|null $libelle */
+class Statut extends ActiveRecord
+{
+    use CrudModelTrait;
+    protected const COLONNES = ['libelle'];
+    public function __construct($databaseConnection)
+    {
+        parent::__construct($databaseConnection, 'statut');
+    }
+}
