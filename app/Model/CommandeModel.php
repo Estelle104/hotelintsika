@@ -20,12 +20,14 @@ class CommandeModel extends ActiveRecord
         'montant_total'
     ];
 
+    private SimplePdo $db; 
+
     public function __construct(SimplePdo $databaseConnection)
     {
+        $this->db = $databaseConnection; 
         parent::__construct($databaseConnection, 'commande');
     }
 
-    // Filtrer les données autorisées
     private function filtrer(array $data): array
     {
         return array_intersect_key($data, array_flip(self::COLONNES));
@@ -39,13 +41,11 @@ class CommandeModel extends ActiveRecord
     {
         $model = new self(\Flight::db());
 
-        $stmt = $model->databaseConnection->query(
-            'SELECT * FROM commande
-             WHERE supprime_le IS NULL
-             ORDER BY id'
+        $stmt = $model->db->query(
+            'SELECT * FROM commande WHERE supprime_le IS NULL ORDER BY id'
         );
 
-        return $model->fetchRows($stmt);
+        return $stmt->fetchAll(); // ← PDOStatement::fetchAll()
     }
 
     // ==============================
@@ -56,16 +56,12 @@ class CommandeModel extends ActiveRecord
     {
         $model = new self(\Flight::db());
 
-        $stmt = $model->databaseConnection->prepare(
-            'SELECT * FROM commande
-             WHERE id = :id AND supprime_le IS NULL'
+        $stmt = $model->db->prepare(
+            'SELECT * FROM commande WHERE id = :id AND supprime_le IS NULL'
         );
-
         $stmt->execute(['id' => $id]);
 
-        $rows = $model->fetchRows($stmt);
-
-        return $rows[0] ?? null;
+        return $stmt->fetch() ?: null; // ← PDOStatement::fetch()
     }
 
     // ==============================
@@ -75,21 +71,14 @@ class CommandeModel extends ActiveRecord
     public static function creer(array $data): int
     {
         $model = new self(\Flight::db());
-
-        $data = $model->filtrer($data);
+        $data  = $model->filtrer($data);
 
         if ($data === []) {
-            throw new InvalidArgumentException(
-                'Aucune donnée valide fournie.'
-            );
+            throw new InvalidArgumentException('Aucune donnée valide fournie.');
         }
 
-        $colonnes = array_keys($data);
-
-        $placeholders = array_map(
-            static fn(string $colonne): string => ':' . $colonne,
-            $colonnes
-        );
+        $colonnes    = array_keys($data);
+        $placeholders = array_map(fn(string $c): string => ':' . $c, $colonnes);
 
         $sql = sprintf(
             'INSERT INTO commande (%s) VALUES (%s)',
@@ -97,10 +86,10 @@ class CommandeModel extends ActiveRecord
             implode(', ', $placeholders)
         );
 
-        $stmt = $model->databaseConnection->prepare($sql);
+        $stmt = $model->db->prepare($sql);
         $stmt->execute($data);
 
-        return (int) $model->databaseConnection->lastInsertId();
+        return (int) $model->db->lastInsertId();
     }
 
     // ==============================
@@ -110,44 +99,40 @@ class CommandeModel extends ActiveRecord
     public static function modifier(int $id, array $data): bool
     {
         $model = new self(\Flight::db());
-
-        $data = $model->filtrer($data);
+        $data  = $model->filtrer($data);
 
         if ($data === []) {
             return false;
         }
 
         $sets = array_map(
-            static fn(string $colonne): string => $colonne . ' = :' . $colonne,
+            fn(string $c): string => $c . ' = :' . $c,
             array_keys($data)
         );
 
         $sql = 'UPDATE commande SET ' . implode(', ', $sets)
              . ' WHERE id = :id AND supprime_le IS NULL';
 
-        $stmt = $model->databaseConnection->prepare($sql);
-
+        $stmt = $model->db->prepare($sql);
         $stmt->execute($data + ['id' => $id]);
 
         return $stmt->rowCount() > 0;
     }
 
     // ==============================
-    // SUPPRIMER (suppression logique)
+    // SUPPRIMER (logique)
     // ==============================
 
     public static function supprimer(int $id): bool
     {
         $model = new self(\Flight::db());
 
-        $stmt = $model->databaseConnection->prepare(
-            'UPDATE commande
-             SET supprime_le = CURRENT_TIMESTAMP
+        $stmt = $model->db->prepare(
+            'UPDATE commande SET supprime_le = CURRENT_TIMESTAMP
              WHERE id = :id AND supprime_le IS NULL'
         );
-
         $stmt->execute(['id' => $id]);
 
         return $stmt->rowCount() > 0;
     }
-}
+}   
