@@ -15,7 +15,7 @@
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation | Fait | 20 | tp webservice |
 | 1 | Isoler le modèle | En cours | 30 | Tous les modeles |
-| 2 | Première route API v1 | À faire | | |
+| 2 | Première route API v1 | En cours | 30 |  |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | À faire | | |

@@ -194,7 +194,12 @@ Contrôlez : statut `200`, en-tête `Content-Type: application/json`, corps JSON
 ### Questions
 
 1. Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?
+-> Quand la table est vide, on renvoie une liste vide, oui, c'est du JSON valide car [] veut dire qu'on renvoie une liste vide
+
+
 2. Comparez la page `/commandes` et la réponse JSON : quelles données sont identiques, lesquelles diffèrent ?
+
+
 
 **Commit** : `feat(api): GET /api/v1/commandes`
 
