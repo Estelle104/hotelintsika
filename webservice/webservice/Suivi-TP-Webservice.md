@@ -1,8 +1,8 @@
 # Suivi — TP Webservices REST avec versions
 
-**Binôme** : ………………………………………………
-**Classe / promotion** : ………………………………………………
-**Dépôt Git** : ………………………………………………
+**Binôme** : ETU004185 et ETU004219
+**Classe / promotion** : Prom 18 B
+**Dépôt Git** : https://github.com/Estelle104/hotelintsika
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
 > Statuts possibles : `À faire` · `En cours` · `Fait` · `Bloqué`
@@ -13,8 +13,8 @@
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | À faire | | |
-| 1 | Isoler le modèle | À faire | | |
+| 0 | Préparation | Fait | 20 | tp webservice |
+| 1 | Isoler le modèle | En cours | 30 | Tous les modeles |
 | 2 | Première route API v1 | À faire | | |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
 | 4 | POST, PUT, DELETE | À faire | | |
