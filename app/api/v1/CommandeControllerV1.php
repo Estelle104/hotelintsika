@@ -1,32 +1,27 @@
-<?php
+<?php 
 
-use App\Model\CommandeModel;
+use App\Model\CommandeModel as CommandeModel;
 
 class CommandeControllerV1
 {
-    private static function modele(): CommandeModel
-    {
-        // Flight::db() est mappée dans app/config/services.php ($app->map('db')),
-        // méthode dynamique inconnue de l'analyse statique.
-        // @phpstan-ignore-next-line
-        return new CommandeModel(Flight::db());
-    }
-
     public static function lister(): void
     {
-        $modele = self::modele();
-        $liste = $modele->lister();
+        $liste = CommandeModel::lister();
+        // Flight::json($liste, 200);
         Reponse::ok($liste, 200);
     }
 
-    public static function lire(string $id): void
+    public static function lire(int $id): void
     {
-        $modele = self::modele();
-        $commande = $modele->trouver((int) $id);
+        $commande = CommandeModel::trouver($id);
         if ($commande === null) {
+            // Flight::halt(404, 'Commande non trouvée');
+            // Flight::json([
+            //     'status' => 404,
+            //     'message' => 'Commande non trouvée'
+            // ]);
             Reponse::erreur('Commande non trouvée', 404);
-            return;
         }
-        Reponse::ok($commande, 200);
+        Flight::json($commande, 200);
     }
 }
