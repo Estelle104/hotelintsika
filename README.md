@@ -17,7 +17,15 @@ composer start
 
 L’application est ensuite accessible à l’adresse `http://localhost:8000`.
 
-Les migrations et les données de démonstration se trouvent dans `migrations/`. Les comptes de démonstration doivent être renseignés dans le fichier d’avancement après leur création dans l’environnement local ; aucun mot de passe réel ne doit être ajouté au dépôt.
+Les migrations et les données de démonstration se trouvent dans `migrations/`. La migration `20261215100000_seed_donnees_test.sql` crée trois comptes de démonstration **locaux uniquement** (mot de passe `password`) :
+
+| Rôle | E-mail |
+|---|---|
+| Administrateur | `admin.test@hotelintsika.local` |
+| Gestionnaire | `gestionnaire.test@hotelintsika.local` |
+| Client | `client.test@hotelintsika.local` |
+
+Ne jamais utiliser ces identifiants en production ni ajouter de secret réel au dépôt.
 
 ### Initialiser SQLite avec les scripts complets
 
@@ -29,6 +37,23 @@ sqlite3 database.sqlite < migrations/donnee.sql
 ```
 
 `table.sql` contient le schéma courant et `donnee.sql` les données initiales. Ces scripts sont prévus pour une base vide ; utilisez cette méthode **ou** `php runway migrate`, pas les deux sur la même base. Runway continue d’utiliser les migrations SQLite horodatées.
+
+### Fonctionnalités (état au 15-12-26)
+
+- Comptes : inscription, connexion/déconnexion, mot de passe oublié (jeton haché, 1 h, usage unique, 3 demandes/heure), vérification d’e-mail (48 h ; l’accès n’est pas bloqué avant vérification, mais une nouvelle adresse n’est active qu’après confirmation), profil (`/profil`) et préférences langue/notifications (`/mon-compte`, conservées côté serveur).
+- Rôles (Visiteur, Client, Gestionnaire, Administrateur) contrôlés par middleware sur chaque route ; administration des utilisateurs et rôles sur `/admin/utilisateurs` (journalisée, dernier administrateur protégé).
+- Gestion complète : clients (recherche, tri, pagination), catégories, plats (photo, disponibilité, stock), panier, commandes (transitions de statut contrôlées, historique avec ancien/nouveau statut et auteur), modes de livraison (suppression refusée si utilisé), paiements (client sur sa commande, gestionnaire pour un client, mouvement de caisse optionnel), caisses et mouvements (filtres type/date).
+- Tableau de bord gestionnaire : indicateurs du jour, chiffre d’affaires par période, alertes stock bas (seuil 5) et commandes en retard (> 24 h) avec liens vers les listes filtrées.
+- Sécurité/traçabilité : journal des actions sensibles (`/admin/journal`, admin uniquement), corbeille (`/admin/corbeille` : restauration et suppression définitive admin journalisées, refusée si données liées), suppression logique `supprime_le`/`deleted_at` sur clients, plats et commandes.
+- E-mails **simulés** : aucun SMTP configuré ; les liens de réinitialisation/vérification sont écrits dans `app/log/liens-envoyes.log` (dossier gitignored). Pour la démonstration, ouvrir ce fichier et suivre le lien.
+- API v1 (étape webservice) : `GET /api/v1/commandes` et `GET /api/v1/commandes/{id}` enregistrés sous `/api/v1`. **État au 15-12-26 : le modèle `CommandeModel` est en cours de restructuration par le binôme (squelette statique à compléter, TODO)** — ces endpoints peuvent donc renvoyer 500 jusqu’à la finition du modèle ; l’ancien modèle ActiveRecord renvoyait 200/404 propre. **Limite connue : cette API n’est pas encore authentifiée** — à protéger (jeton) avant tout déploiement.
+- Perte de connexion : message « hors ligne » dans `catalogue.js`, saisie conservée, bouton réactivé pour réessayer (sans clé d’idempotence serveur, un doublon reste théoriquement possible si la 1ʳᵉ requête a été traitée).
+
+### Limites connues
+
+- Les libellés traduits en anglais dans les préférences ne couvrent que la page `/mon-compte` ; le reste de l’interface est en français.
+- `composer analyse` (PHPStan niveau 8) signale encore une dette préexistante sur les modèles ActiveRecord générés de `app/Model/` (hors `Commande`) ; la suite PHPUnit est verte.
+- Le mot de passe des comptes de démonstration ci-dessus est volontairement public (seed de développement) : ne pas l’utiliser hors démo locale.
 
 ## Vérifications
 

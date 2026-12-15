@@ -23,12 +23,12 @@
 ## Prérequis : niveau 2 validé
 
 - [x] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
-- [ ] Tri, recherche et filtres fonctionnent côté serveur pour toutes les listes
+- [x] Tri, recherche et filtres fonctionnent côté serveur pour toutes les listes (clients : recherche + tri + pagination ; commandes : statut/date/client ; plats : recherche/catégorie/disponibilité/stock bas ; paiements et mouvements : type/date ; utilisateurs : recherche + pagination)
 - [x] La suppression logique (`supprime_le`) fonctionne
 - [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
-- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
+- [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour (dans ce dépôt : `migrations/` fait office de schema + seed, rejoués par `php runway migrate`)
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** l'API v1 publique (`/api/v1/commandes`) n'est pas encore protégée par un jeton ; les modèles ActiveRecord générés hors `Commande` sont peu utilisés par le web (les contrôleurs passent par `SimplePdo`), et PHPStan signale encore une dette sur ces modèles.
 
 ---
 
@@ -38,9 +38,9 @@
 |---|---|---|---|
 | 1 | Mot de passe oublié | Terminé | 11-12-26 |
 | 2 | Vérification de l'adresse e-mail | Terminé | 11-12-26 |
-| 3 | Journal des actions sensibles | En cours | 11-12-26 |
+| 3 | Journal des actions sensibles | Terminé | 15-12-26 |
 | 4 | Historique des changements de statut des commandes | Terminé | 11-12-26 |
-| 5 | Tests de sécurité de la partie 1 | En cours | 11-12-26 |
+| 5 | Tests de sécurité de la partie 1 | Terminé | 15-12-26 |
 | 6 | Jalon de la partie 1 | En cours | 11-12-26 |
 
 ---
@@ -59,9 +59,9 @@
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 1 heure pour la réinitialisation du mot de passe (usage immédiat et sensible), 48 heures pour la vérification d'adresse e-mail (l'utilisateur peut mettre plus de temps à consulter sa boîte).
+- Jeton stocké en clair ou haché, avec la raison : haché (SHA-256) dans `jeton_compte` — si la base fuit, le lien reste inutilisable ; le jeton clair (32 octets aléatoires) n'existe que dans le lien envoyé.
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : envoi simulé, le lien est écrit dans `app/log/liens-envoyes.log` (gitignored), limite de 3 demandes/heure/compte.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
@@ -93,7 +93,7 @@ L’accès reste possible avant vérification afin de ne pas bloquer la commande
 | Table `journal_actions` ajoutée au schéma | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Connexions échouées enregistrées | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Suppressions (logiques et définitives) enregistrées | [x] | 11-12-26 | ETU004185 + ETU004219 |
-| Changements de rôle enregistrés | [ ] | … | … |
+| Changements de rôle enregistrés | [x] | 15-12-26 | ETU004185 + ETU004219 |
 | Écran `/admin/journal` réservé à l'administrateur | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Liste paginée avec filtre par action, utilisateur et date | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 11-12-26 | ETU004185 + ETU004219 |
@@ -106,6 +106,10 @@ L’accès reste possible avant vérification afin de ne pas bloquer la commande
 | Mot de passe réinitialisé | Garder une trace d'une modification sensible. |
 | Adresse e-mail vérifiée | Confirmer la validation de l'adresse. |
 | Suppression d'une donnée | Identifier l'auteur d'une suppression. |
+| Rôle modifié (`role_modifie`, avec ancien → nouveau rôle) | Garder la trace des attributions de droits sensibles. |
+| Compte activé/désactivé | Savoir qui a coupé ou rouvert l'accès d'un compte. |
+| Mot de passe modifié depuis le profil | Tracer un changement de secret hors réinitialisation. |
+| Élément restauré / supprimé définitivement (corbeille) | Prouver les opérations irréversibles faites depuis la corbeille. |
 
 ---
 
@@ -125,8 +129,9 @@ L’accès reste possible avant vérification afin de ne pas bloquer la commande
 | EN_ATTENTE | CONFIRMEE, ANNULEE | Gestionnaire, administrateur |
 | CONFIRMEE | EN_PREPARATION, ANNULEE | Gestionnaire, administrateur |
 | EN_PREPARATION | PRETE, ANNULEE | Gestionnaire, administrateur |
-| PRETE | EN_LIVRAISON, ANNULEE | Gestionnaire, administrateur |
-| EN_LIVRAISON | LIVREE, ANNULEE | Gestionnaire, administrateur |
+| PRETE | EN_LIVRAISON, LIVREE, ANNULEE | Gestionnaire, administrateur |
+| EN_LIVRAISON | LIVREE | Gestionnaire, administrateur |
+| LIVREE / ANNULEE | (aucune : états terminaux) | — |
 
 ---
 
@@ -134,22 +139,22 @@ L’accès reste possible avant vérification afin de ne pas bloquer la commande
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Refusé, test `testReinitialiserRefuseUnJetonExpire` |
+| Jeton de réinitialisation déjà utilisé | Refusé | Refusé au 2ᵉ emploi, test `testReinitialiserAccepteUnJetonValideUneSeuleFois` |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Messages identiques comparés dans `testDemandeReinitialisationMemeMessagePourAdresseInconnue` (aucun jeton créé pour l'adresse inconnue) |
+| Plusieurs demandes rapprochées | Limite appliquée | 3 jetons maximum par heure vérifiés dans `testDemandeReinitialisationLimiteeATroisParHeure` |
+| Accès au journal avec un compte non administrateur | Refus (403) | Refus vérifié en réel (compte gestionnaire → 403 sur les routes admin), 15-12-26 |
+| Changement de statut non autorisé par un utilisateur | Refus | Refusé côté serveur : transitions contrôlées dans `changerStatut` (400 si transition interdite, 403 si rôle client) |
 
-**Autres tests réalisés :** PHPUnit : 63 tests réussis et 233 assertions. Les contrôleurs modifiés ont été vérifiés avec `php -l`.
+**Autres tests réalisés :** PHPUnit : 85 tests réussis (suite complète, 15-12-26), dont les tests de réinitialisation ci-dessus, `UtilisateurControllerTest` (rôle, dernier administrateur, journal), `CorbeilleControllerTest` (suppression définitive refusée si données liées, CSRF), `ModeLivraisonControllerTest`, `CompteControllerTest` (préférences, ancien mot de passe). Parcours réels vérifiés au navigateur via curl : connexion des 3 rôles, pages paiements/caisses/modes de livraison, paiement client de bout en bout (201), API v1 (200/404).
 
 ---
 
 ## Étape 6 : Jalon de la partie 1
 
 - [x] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails simulés)
+- [x] `schema.sql` et `seed.sql` à jour (équivalent dépôt : migrations SQLite rejouées par `php runway migrate`, dont `20261215100000_seed_donnees_test.sql`)
 - [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
 **Adresse du dernier commit : …**

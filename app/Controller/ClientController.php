@@ -9,6 +9,7 @@ use flight\database\SimplePdo;
 use flight\Session;
 use PDO;
 use PDOException;
+use App\Utils\Journal;
 use App\Utils\UserRole;
 
 class ClientController
@@ -60,6 +61,68 @@ class ClientController
     private function estAdministrateur(): bool
     {
         return UserRole::isAdmin((int) $this->session->get('utilisateur_role'));
+    }
+
+    private function obtenirJetonCsrf(): string
+    {
+        $token = $this->session->get('catalogue_csrf_token');
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('catalogue_csrf_token', $token);
+        }
+
+        return $token;
+    }
+
+    /**
+     * Paramètres de liste partagés (JSON + page) : recherche, tri, pagination.
+     *
+     * @return array{conditions:list<string>,params:list<string>,tri:string,triSql:string,page:int,parPage:int,recherche:string}
+     */
+    private function parametresListe(): array
+    {
+        $requete = $this->app->request()->query;
+        $recherche = is_string($requete->q ?? null) ? trim($requete->q) : '';
+        $tri = is_string($requete->tri ?? null) ? $requete->tri : '';
+
+        $trisAutorises = [
+            '' => 'ORDER BY id DESC',
+            'dateDesc' => 'ORDER BY id DESC',
+            'dateAsc' => 'ORDER BY id ASC',
+            'nomAsc' => 'ORDER BY nom ASC, id DESC',
+            'nomDesc' => 'ORDER BY nom DESC, id DESC',
+        ];
+
+        if (!isset($trisAutorises[$tri])) {
+            $tri = '';
+        }
+
+        $parPage = filter_var($requete->par_page ?? 20, FILTER_VALIDATE_INT);
+        $parPage = in_array($parPage, [10, 20, 50], true) ? $parPage : 20;
+        $page = filter_var($requete->page ?? 1, FILTER_VALIDATE_INT);
+        $page = is_int($page) && $page > 0 ? $page : 1;
+
+        $conditions = ['supprime_le IS NULL'];
+        $params = [];
+
+        if ($recherche !== '') {
+            $conditions[] = '(nom LIKE ? OR telephone LIKE ? OR email LIKE ?)';
+            $motif = '%' . $recherche . '%';
+            $params[] = $motif;
+            $params[] = $motif;
+            $params[] = $motif;
+        }
+
+        return [
+            'conditions' => $conditions,
+            'params' => $params,
+            'tri' => $tri,
+            'triSql' => $trisAutorises[$tri],
+            'page' => $page,
+            'parPage' => $parPage,
+            'recherche' => $recherche,
+        ];
     }
 
     private function verifierJetonCsrfApi(): bool
@@ -138,18 +201,32 @@ class ClientController
             return;
         }
 
-        $stmt = $this->db->prepare(
-            'SELECT *
-             FROM client
-             WHERE supprime_le IS NULL
-             ORDER BY id DESC'
-        );
+        $liste = $this->parametresListe();
+        $where = implode(' AND ', $liste['conditions']);
 
+        $countStmt = $this->db->prepare('SELECT COUNT(*) FROM client WHERE ' . $where);
+        $countStmt->execute($liste['params']);
+        $total = (int) $countStmt->fetchColumn();
+        $pages = max(1, (int) ceil($total / $liste['parPage']));
+        $page = min($liste['page'], $pages);
+
+        $stmt = $this->db->prepare(
+            'SELECT * FROM client WHERE ' . $where . ' ' . $liste['triSql'] . ' LIMIT ? OFFSET ?'
+        );
+        foreach ($liste['params'] as $position => $valeur) {
+            $stmt->bindValue($position + 1, $valeur);
+        }
+        $stmt->bindValue(count($liste['params']) + 1, $liste['parPage'], PDO::PARAM_INT);
+        $stmt->bindValue(count($liste['params']) + 2, ($page - 1) * $liste['parPage'], PDO::PARAM_INT);
         $stmt->execute();
 
         $this->app->json([
             'success' => true,
-            'clients' => $stmt->fetchAll(PDO::FETCH_ASSOC)
+            'clients' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+            'par_page' => $liste['parPage'],
         ]);
     }
 
@@ -159,19 +236,36 @@ class ClientController
      */
     public function pageIndex(): void
     {
+        $liste = $this->parametresListe();
+        $where = implode(' AND ', $liste['conditions']);
+
+        $countStmt = $this->db->prepare('SELECT COUNT(*) FROM client WHERE ' . $where);
+        $countStmt->execute($liste['params']);
+        $total = (int) $countStmt->fetchColumn();
+        $pages = max(1, (int) ceil($total / $liste['parPage']));
+        $page = min($liste['page'], $pages);
+
         $stmt = $this->db->prepare(
             'SELECT id, nom, telephone, email, adresse, cree_le
-             FROM client
-             WHERE supprime_le IS NULL
-             ORDER BY id DESC'
+             FROM client WHERE ' . $where . ' ' . $liste['triSql'] . ' LIMIT ? OFFSET ?'
         );
+        foreach ($liste['params'] as $position => $valeur) {
+            $stmt->bindValue($position + 1, $valeur);
+        }
+        $stmt->bindValue(count($liste['params']) + 1, $liste['parPage'], PDO::PARAM_INT);
+        $stmt->bindValue(count($liste['params']) + 2, ($page - 1) * $liste['parPage'], PDO::PARAM_INT);
         $stmt->execute();
 
         $this->app->render('gestionnaire/clients/index', [
             'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
             'activePage' => 'clients',
             'clients' => $stmt->fetchAll(PDO::FETCH_ASSOC),
-            'csrfToken' => (string) $this->session->get('catalogue_csrf_token'),
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'recherche' => $liste['recherche'],
+            'tri' => $liste['tri'],
+            'page' => $page,
+            'pages' => $pages,
         ]);
     }
 
@@ -216,7 +310,7 @@ class ClientController
      */
     public function store(): void
     {
-        if (!$this->verifierAcces()) {
+        if (!$this->verifierAcces() || !$this->verifierJetonCsrfApi()) {
             return;
         }
 
@@ -271,7 +365,7 @@ class ClientController
      */
     public function update(int $id): void
     {
-        if (!$this->verifierAcces()) {
+        if (!$this->verifierAcces() || !$this->verifierJetonCsrfApi()) {
             return;
         }
 
@@ -344,7 +438,7 @@ class ClientController
      */
     public function delete(int $id): void
     {
-        if (!$this->verifierAcces()) {
+        if (!$this->verifierAcces() || !$this->verifierJetonCsrfApi()) {
             return;
         }
 
@@ -381,6 +475,13 @@ class ClientController
 
         $panier = $this->db->prepare('DELETE FROM panier_ligne WHERE id_client = ?');
         $panier->execute([$id]);
+
+        (new Journal($this->db))->enregistrer(
+            (int) $this->session->get('utilisateur_id'),
+            'client_supprime',
+            'client',
+            $id
+        );
 
         $this->app->json([
             'success' => true,
@@ -457,6 +558,13 @@ class ClientController
 
             return;
         }
+
+        (new Journal($this->db))->enregistrer(
+            (int) $this->session->get('utilisateur_id'),
+            'client_supprime_definitivement',
+            'client',
+            $id
+        );
 
         $this->app->json([
             'success' => true,

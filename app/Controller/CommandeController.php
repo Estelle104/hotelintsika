@@ -442,6 +442,14 @@ class CommandeController
         }
         unset($evenement);
 
+        try {
+            $stmt = $this->db->prepare('SELECT id, libelle FROM caisse ORDER BY libelle');
+            $stmt->execute();
+            $caisses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable) {
+            $caisses = [];
+        }
+
         $donnees = [
             'baseUrl' => $this->baseUrl(),
             'commande' => $commande,
@@ -455,6 +463,7 @@ class CommandeController
                 is_string($commande['statut'] ?? null) ? $commande['statut'] : null
             ),
             'estAdministrateur' => $this->estAdministrateur(),
+            'caisses' => $caisses,
             'message' => $this->messagesSuppression()[
                 is_string($this->app->request()->query->status ?? null)
                     ? $this->app->request()->query->status

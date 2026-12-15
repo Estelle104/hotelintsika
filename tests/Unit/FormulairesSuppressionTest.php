@@ -200,7 +200,9 @@ class FormulairesSuppressionTest extends TestCase
             ->with($this->callback(static function (array $p): bool {
                 return $p['success'] === false && strpos($p['message'], 'commandes') !== false;
             }), 409);
-        (new ClientController($bloque, $db, $this->createSession(3, null)))->delete(1);
+        $this->avecEnTeteCsrf('valid-token', static function () use ($bloque, $db): void {
+            (new ClientController($bloque, $db, self::sessionPour(3, 10, 'catalogue_csrf_token')))->delete(1);
+        });
         self::assertNull($this->fetchColumn($db, 'SELECT supprime_le FROM client WHERE id = 1'));
 
         $db->exec("UPDATE commande SET supprime_le = CURRENT_TIMESTAMP WHERE id = 1");
@@ -210,7 +212,9 @@ class FormulairesSuppressionTest extends TestCase
             ->with($this->callback(static function (array $p): bool {
                 return $p['success'] === true;
             }));
-        (new ClientController($ok, $db, $this->createSession(3, null)))->delete(1);
+        $this->avecEnTeteCsrf('valid-token', static function () use ($ok, $db): void {
+            (new ClientController($ok, $db, self::sessionPour(3, 10, 'catalogue_csrf_token')))->delete(1);
+        });
 
         self::assertNotFalse($this->fetchColumn($db, 'SELECT supprime_le FROM client WHERE id = 1'));
         self::assertSame(0, (int) $this->fetchColumn($db, 'SELECT COUNT(*) FROM panier_ligne WHERE id_client = 1'));
@@ -362,9 +366,12 @@ class FormulairesSuppressionTest extends TestCase
             ->with($this->callback(static function (array $p): bool {
                 return $p['success'] === false && isset($p['erreurs']['montant']);
             }), 400);
-        $session = self::sessionPour(2, 10, null);
+        $session = self::sessionPour(2, 10, 'commande_csrf_token');
         $session->set('utilisateur_nom', 'Rakoto');
-        (new PaiementController($app, $this->createDatabase(), $session))->store();
+        $db = $this->createDatabase();
+        $this->avecEnTeteCsrf('valid-token', static function () use ($app, $db, $session): void {
+            (new PaiementController($app, $db, $session))->store();
+        });
     }
 
     public function testMigrationDeletedAtRefleteSupprimeLe(): void
@@ -480,6 +487,7 @@ class FormulairesSuppressionTest extends TestCase
                 descriptions VARCHAR(255),
                 photo_url VARCHAR(255),
                 disponible INTEGER NOT NULL DEFAULT 1,
+                stock INTEGER,
                 supprime_le TEXT
             )'
         );

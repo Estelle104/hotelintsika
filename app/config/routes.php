@@ -17,8 +17,10 @@ use App\Controller\PlatController;
 use App\Controller\CommandeController;
 use App\Controller\CaisseController;
 use App\Controller\PaiementController;
+use App\Controller\ModeLivraisonController;
 use App\Controller\PanierController;
 use App\Controller\ProfileController;
+use App\Controller\UtilisateurController;
 use App\Controller\CompteController;
 use App\Controller\AdminJournalController;
 use App\Controller\CorbeilleController;
@@ -55,6 +57,12 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->get('/profil', [ProfileController::class, 'show']);
         $router->post('/profil', [ProfileController::class, 'update']);
         $router->post('/profil/mot-de-passe', [ProfileController::class, 'updatePassword']);
+        // Préférences (langue/notifications) et vérification de l'adresse e-mail.
+        $router->get('/mon-compte', [CompteController::class, 'showProfil']);
+        $router->post('/mon-compte/informations', [CompteController::class, 'modifierInformations']);
+        $router->post('/mon-compte/mot-de-passe', [CompteController::class, 'modifierMotDePasse']);
+        $router->post('/mon-compte/preferences', [CompteController::class, 'modifierPreferences']);
+        $router->post('/mon-compte/renvoyer-verification', [CompteController::class, 'renvoyerVerification']);
 
         // Rôles définis par le seed, dans son ordre d'insertion.
         $adminRoleMiddleware = new RoleMiddleware($app, $session, [UserRole::ADMINISTRATEUR]);
@@ -92,6 +100,10 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->get('/admin/journal', [AdminJournalController::class, 'index'])->addMiddleware($adminRoleGuard);
         $router->get('/admin/corbeille', [CorbeilleController::class, 'index'])->addMiddleware($adminRoleGuard);
         $router->post('/admin/corbeille/restaurer', [CorbeilleController::class, 'restaurer'])->addMiddleware($adminRoleGuard);
+        $router->post('/admin/corbeille/supprimer-definitif', [CorbeilleController::class, 'supprimerDefinitif'])->addMiddleware($adminRoleGuard);
+        $router->get('/admin/utilisateurs', [UtilisateurController::class, 'index'])->addMiddleware($adminRoleGuard);
+        $router->post('/admin/utilisateurs/@id:[0-9]+/role', [UtilisateurController::class, 'changerRole'])->addMiddleware($adminRoleGuard);
+        $router->post('/admin/utilisateurs/@id:[0-9]+/actif', [UtilisateurController::class, 'basculerActif'])->addMiddleware($adminRoleGuard);
 
         $router->group('/gestionnaire', function (Router $router) {
             $router->get('', function () {
@@ -120,6 +132,10 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->get('/gestionnaire/commandes/@id:[0-9]+', [CommandeController::class, 'pageShow'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/commandes/supprimer/@id:[0-9]+', [CommandeController::class, 'pageDelete'])->addMiddleware($managerRoleGuard);
         $router->post('/gestionnaire/commandes/supprimer-definitivement/@id:[0-9]+', [CommandeController::class, 'pageDeleteDefinitive'])->addMiddleware($adminRoleGuard);
+        $router->get('/gestionnaire/paiements', [PaiementController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
+        $router->get('/gestionnaire/caisses', [CaisseController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
+        $router->get('/gestionnaire/caisses/@id:[0-9]+/mouvements', [CaisseController::class, 'pageMouvements'])->addMiddleware($managerRoleGuard);
+        $router->get('/gestionnaire/modes-livraison', [ModeLivraisonController::class, 'pageIndex'])->addMiddleware($managerRoleGuard);
 
         $clientRoleMiddleware = new RoleMiddleware($app, $session, [UserRole::CLIENT]);
         /** @param array<string, mixed> $params */
@@ -225,5 +241,14 @@ $router->group('', function (Router $router) use ($app, $session) {
         $router->get('/caisses/@id:[0-9]+/mouvements', [CaisseController::class, 'mouvements']);
         $router->post('/caisses/@id:[0-9]+/mouvements', [CaisseController::class, 'enregistrerMouvement']);
         $router->get('/caisses/@id:[0-9]+', [CaisseController::class, 'show']);
+
+        // =====================================
+        // MODES DE LIVRAISON
+        // =====================================
+
+        $router->get('/modes-livraison', [ModeLivraisonController::class, 'index']);
+        $router->post('/modes-livraison', [ModeLivraisonController::class, 'store']);
+        $router->put('/modes-livraison/@id:[0-9]+', [ModeLivraisonController::class, 'update']);
+        $router->delete('/modes-livraison/@id:[0-9]+', [ModeLivraisonController::class, 'delete']);
     }, [AuthMiddleware::class]);
 }, [SecurityHeadersMiddleware::class]);

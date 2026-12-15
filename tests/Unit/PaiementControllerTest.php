@@ -136,14 +136,85 @@ class PaiementControllerTest extends TestCase
         return $app;
     }
 
+    protected function tearDown(): void
+    {
+        unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+        parent::tearDown();
+    }
+
     private function createClientSession(): Session
     {
         $session = new Session(['start_session' => false]);
         $session->set('utilisateur_id', 22);
         $session->set('utilisateur_role', UserRole::CLIENT);
         $session->set('utilisateur_nom', 'Client Test');
+        $session->set('commande_csrf_token', 'valid-token');
+        $_SERVER['HTTP_X_CSRF_TOKEN'] = 'valid-token';
 
         return $session;
+    }
+
+    public function testManagerCanRecordPaymentForAClientOrder(): void
+    {
+        $db = $this->createDatabase();
+        $app = $this->createApp([
+            'id_commande' => 1,
+            'montant' => 2500,
+        ]);
+        $app->expects($this->once())
+            ->method('json')
+            ->with(
+                $this->callback(static function (array $payload): bool {
+                    return $payload['success'] === true && $payload['mouvement_caisse'] === false;
+                }),
+                201
+            );
+
+        $session = new Session(['start_session' => false]);
+        $session->set('utilisateur_id', 30);
+        $session->set('utilisateur_role', UserRole::GESTIONNAIRE);
+        $session->set('utilisateur_nom', 'Gestionnaire Test');
+        $session->set('catalogue_csrf_token', 'valid-token');
+        $_SERVER['HTTP_X_CSRF_TOKEN'] = 'valid-token';
+
+        (new PaiementController($app, $db, $session))->store();
+
+        $payment = $this->query(
+            $db,
+            'SELECT montant, paye_par FROM paiement'
+        )->fetch(PDO::FETCH_ASSOC);
+
+        $this->assertIsArray($payment);
+        $this->assertSame(2500, (int) $payment['montant']);
+        $this->assertSame('Gestionnaire Test', $payment['paye_par']);
+    }
+
+    public function testStoreRejectsMissingCsrfToken(): void
+    {
+        $db = $this->createDatabase();
+        $app = $this->createApp([
+            'id_commande' => 1,
+            'montant' => 2500,
+        ]);
+        $app->expects($this->once())
+            ->method('json')
+            ->with(
+                $this->callback(static function (array $payload): bool {
+                    return $payload['success'] === false
+                        && str_contains((string) $payload['message'], 'CSRF');
+                }),
+                403
+            );
+
+        $session = new Session(['start_session' => false]);
+        $session->set('utilisateur_id', 22);
+        $session->set('utilisateur_role', UserRole::CLIENT);
+        $session->set('utilisateur_nom', 'Client Test');
+        unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+
+        (new PaiementController($app, $db, $session))->store();
+
+        $this->assertSame(0, (int) $this->query($db, 'SELECT COUNT(*) FROM paiement')->fetchColumn());
     }
 
     private function query(SimplePdo $db, string $sql): PDOStatement

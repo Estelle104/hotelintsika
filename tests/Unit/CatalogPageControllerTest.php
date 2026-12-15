@@ -296,6 +296,7 @@ class CatalogPageControllerTest extends TestCase
                 descriptions VARCHAR(255),
                 photo_url VARCHAR(255),
                 disponible INTEGER NOT NULL DEFAULT 1,
+                stock INTEGER,
                 supprime_le TEXT
             )'
         );

@@ -9,6 +9,9 @@
         <a href="<?= $baseUrl ?>gestionnaire/categories"<?= ($activePage ?? '') === 'categories' ? ' aria-current="page"' : '' ?>>Catégories</a>
         <a href="<?= $baseUrl ?>profil">Profil</a>
         <a href="<?= $baseUrl ?>gestionnaire/clients"<?= ($activePage ?? '') === 'clients' ? ' aria-current="page"' : '' ?>>Clients</a>
+        <a href="<?= $baseUrl ?>gestionnaire/paiements"<?= ($activePage ?? '') === 'paiements' ? ' aria-current="page"' : '' ?>>Paiements</a>
+        <a href="<?= $baseUrl ?>gestionnaire/caisses"<?= ($activePage ?? '') === 'caisses' ? ' aria-current="page"' : '' ?>>Caisses</a>
+        <a href="<?= $baseUrl ?>gestionnaire/modes-livraison"<?= ($activePage ?? '') === 'modes-livraison' ? ' aria-current="page"' : '' ?>>Modes de livraison</a>
         <form action="<?= $baseUrl ?>logout" method="post" class="form-deconnexion">
             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
             <button type="submit">Se déconnecter</button>

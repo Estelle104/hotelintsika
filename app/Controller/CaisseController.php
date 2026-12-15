@@ -320,6 +320,131 @@ class CaisseController
         }
     }
 
+    private function obtenirJetonCsrf(): string
+    {
+        $token = $this->session->get('catalogue_csrf_token');
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('catalogue_csrf_token', $token);
+        }
+
+        return $token;
+    }
+
+    private function verifierAccesPage(): void
+    {
+        if (!$this->session->get('utilisateur_id')) {
+            $this->app->redirect('/login');
+            return;
+        }
+
+        if (!UserRole::isManagerOrAdmin((int) $this->session->get('utilisateur_role'))) {
+            $this->app->halt(403, 'Accès réservé aux gestionnaires et administrateurs.');
+        }
+    }
+
+    /** GET /gestionnaire/caisses */
+    public function pageIndex(): void
+    {
+        $this->verifierAccesPage();
+
+        $stmt = $this->db->prepare('SELECT id, libelle, montant FROM caisse ORDER BY libelle');
+        $stmt->execute();
+        $caisses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $soldeTotal = 0;
+        foreach ($caisses as $caisse) {
+            $soldeTotal += (int) $caisse['montant'];
+        }
+
+        $this->app->render('gestionnaire/caisses/index', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'caisses' => $caisses,
+            'soldeTotal' => $soldeTotal,
+        ]);
+    }
+
+    /** GET /gestionnaire/caisses/@id/mouvements — mouvements filtrables par type et par date. */
+    public function pageMouvements(string $id): void
+    {
+        $this->verifierAccesPage();
+
+        $idCaisse = filter_var($id, FILTER_VALIDATE_INT);
+        if ($idCaisse === false || $idCaisse <= 0) {
+            $this->app->halt(404, 'Caisse introuvable.');
+            return;
+        }
+
+        $stmt = $this->db->prepare('SELECT id, libelle, montant FROM caisse WHERE id = ?');
+        $stmt->execute([$idCaisse]);
+        $caisse = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!is_array($caisse)) {
+            $this->app->halt(404, 'Caisse introuvable.');
+            return;
+        }
+
+        $requete = $this->app->request()->query;
+        $typeFiltre = is_string($requete->type ?? null) ? trim($requete->type) : '';
+        $dateDu = $this->lireDateFiltre(is_string($requete->du ?? null) ? $requete->du : '');
+        $dateAu = $this->lireDateFiltre(is_string($requete->au ?? null) ? $requete->au : '');
+
+        $conditions = ['m.id_caisse = ?'];
+        $params = [$idCaisse];
+
+        if ($typeFiltre !== '') {
+            $conditions[] = 'COALESCE(t.libelle, \'\') = ?';
+            $params[] = $typeFiltre;
+        }
+        if ($dateDu !== '') {
+            $conditions[] = 'm.cree_le >= ?';
+            $params[] = $dateDu . ' 00:00:00';
+        }
+        if ($dateAu !== '') {
+            $conditions[] = 'm.cree_le < ?';
+            $params[] = gmdate('Y-m-d H:i:s', (int) strtotime($dateAu . ' +1 day'));
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT m.id, m.libelle, m.montant, m.cree_le, t.libelle AS type
+             FROM mvt_caisse m
+             LEFT JOIN type_mvt_argent t ON t.id = m.id_type_mvt_argent
+             WHERE ' . implode(' AND ', $conditions) . '
+             ORDER BY m.id DESC'
+        );
+        $stmt->execute($params);
+        $mouvements = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->app->render('gestionnaire/caisses/mouvements', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'caisse' => $caisse,
+            'mouvements' => $mouvements,
+            'filtres' => [
+                'type' => $typeFiltre,
+                'du' => $dateDu,
+                'au' => $dateAu,
+            ],
+        ]);
+    }
+
+    private function lireDateFiltre(string $valeur): string
+    {
+        $valeur = trim($valeur);
+
+        if ($valeur === '') {
+            return '';
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur);
+
+        return $date !== false && $date->format('Y-m-d') === $valeur ? $valeur : '';
+    }
+
     private function getOrCreateMovementTypeId(string $libelle): int
     {
         $stmt = $this->db->prepare(

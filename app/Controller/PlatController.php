@@ -203,6 +203,19 @@ class PlatController
         $conditions = ['p.supprime_le IS NULL'];
         $params = [];
 
+        $disponibleFiltre = $request->query->disponible ?? null;
+        if ($disponibleFiltre === '0' || $disponibleFiltre === '1') {
+            $conditions[] = 'p.disponible = ?';
+            $params[] = (int) $disponibleFiltre;
+        } else {
+            $disponibleFiltre = '';
+        }
+
+        $stockBasFiltre = ($request->query->stock_bas ?? '') === '1';
+        if ($stockBasFiltre) {
+            $conditions[] = 'p.stock IS NOT NULL AND p.stock <= 5';
+        }
+
         if ($recherche !== '') {
             $conditions[] = '(p.nom LIKE ? OR p.descriptions LIKE ?)';
             $params[] = '%' . $recherche . '%';
@@ -218,7 +231,7 @@ class PlatController
 
         $stmt = $this->db->prepare(
             'SELECT p.id, p.nom, p.prix, p.id_categorie,
-                    c.libelle AS categorie, p.descriptions, p.photo_url, p.disponible
+                    c.libelle AS categorie, p.descriptions, p.photo_url, p.disponible, p.stock
              FROM plat p
              INNER JOIN categorie c ON c.id = p.id_categorie
              WHERE ' . implode(' AND ', $conditions) . '
@@ -246,6 +259,8 @@ class PlatController
             'estAdministrateur' => $this->estAdministrateur(),
             'recherche' => $recherche,
             'idCategorie' => $idCategorie,
+            'disponibleFiltre' => $disponibleFiltre,
+            'stockBasFiltre' => $stockBasFiltre,
             'message' => $message,
         ]);
     }
@@ -264,7 +279,7 @@ class PlatController
         }
 
         $stmt = $this->db->prepare(
-            'SELECT id, nom, prix, id_categorie, descriptions, photo_url, disponible
+            'SELECT *
              FROM plat
              WHERE id = ? AND supprime_le IS NULL'
         );
@@ -277,6 +292,33 @@ class PlatController
         }
 
         $this->afficherFormulaire(true, $plat);
+    }
+
+    /**
+     * Lit le champ stock optionnel du formulaire.
+     * Absent = colonne non touchée ; vide = NULL (non suivi) ; sinon entier >= 0.
+     *
+     * @return array{present:bool,valeur:int|null,invalide:bool}
+     */
+    private function lireStock(mixed $brut, bool $present): array
+    {
+        if (!$present) {
+            return ['present' => false, 'valeur' => null, 'invalide' => false];
+        }
+
+        $texte = trim((string) $brut);
+
+        if ($texte === '') {
+            return ['present' => true, 'valeur' => null, 'invalide' => false];
+        }
+
+        $valeur = filter_var($texte, FILTER_VALIDATE_INT);
+
+        if ($valeur === false || $valeur < 0) {
+            return ['present' => true, 'valeur' => null, 'invalide' => true];
+        }
+
+        return ['present' => true, 'valeur' => $valeur, 'invalide' => false];
     }
 
     public function pageStore(): void
@@ -294,12 +336,18 @@ class PlatController
             'id_categorie' => $data->id_categorie ?? '',
             'descriptions' => is_string($description) ? trim($description) : '',
             'disponible' => $data->disponible ?? '1',
+            'stock' => $data->stock ?? '',
         ];
         $prix = filter_var($plat['prix'], FILTER_VALIDATE_INT);
         $idCategorie = filter_var($plat['id_categorie'], FILTER_VALIDATE_INT);
         $disponible = filter_var($plat['disponible'], FILTER_VALIDATE_INT);
+        $stockInfo = $this->lireStock($data->stock ?? '', isset($data->stock));
 
         $erreurs = $this->erreursPlat($plat);
+
+        if ($stockInfo['invalide']) {
+            $erreurs['stock'] = 'Le stock doit être un entier positif ou rester vide (non suivi).';
+        }
 
         if ($erreurs !== []) {
             $this->afficherFormulaire(false, $plat, '', $erreurs);
@@ -318,18 +366,35 @@ class PlatController
 
         try {
             $photoUrl = $this->enregistrerPhoto();
-            $stmt = $this->db->prepare(
-                'INSERT INTO plat (nom, prix, id_categorie, descriptions, photo_url, disponible)
-                 VALUES (?, ?, ?, ?, ?, ?)'
-            );
-            $stmt->execute([
-                $plat['nom'],
-                $prix,
-                $idCategorie,
-                $plat['descriptions'] !== '' ? $plat['descriptions'] : null,
-                $photoUrl,
-                $disponible,
-            ]);
+
+            if ($stockInfo['present']) {
+                $stmt = $this->db->prepare(
+                    'INSERT INTO plat (nom, prix, id_categorie, descriptions, photo_url, disponible, stock)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)'
+                );
+                $stmt->execute([
+                    $plat['nom'],
+                    $prix,
+                    $idCategorie,
+                    $plat['descriptions'] !== '' ? $plat['descriptions'] : null,
+                    $photoUrl,
+                    $disponible,
+                    $stockInfo['valeur'],
+                ]);
+            } else {
+                $stmt = $this->db->prepare(
+                    'INSERT INTO plat (nom, prix, id_categorie, descriptions, photo_url, disponible)
+                     VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $stmt->execute([
+                    $plat['nom'],
+                    $prix,
+                    $idCategorie,
+                    $plat['descriptions'] !== '' ? $plat['descriptions'] : null,
+                    $photoUrl,
+                    $disponible,
+                ]);
+            }
         } catch (PDOException $e) {
             $this->afficherFormulaire(false, $plat, 'Impossible d’enregistrer le plat.');
             return;
@@ -373,12 +438,18 @@ class PlatController
             'id_categorie' => $data->id_categorie ?? '',
             'descriptions' => is_string($description) ? trim($description) : '',
             'disponible' => $data->disponible ?? '1',
+            'stock' => $data->stock ?? '',
         ];
         $prix = filter_var($plat['prix'], FILTER_VALIDATE_INT);
         $idCategorie = filter_var($plat['id_categorie'], FILTER_VALIDATE_INT);
         $disponible = filter_var($plat['disponible'], FILTER_VALIDATE_INT);
+        $stockInfo = $this->lireStock($data->stock ?? '', isset($data->stock));
 
         $erreurs = $this->erreursPlat($plat);
+
+        if ($stockInfo['invalide']) {
+            $erreurs['stock'] = 'Le stock doit être un entier positif ou rester vide (non suivi).';
+        }
 
         if ($erreurs !== []) {
             $this->afficherFormulaire(true, $plat, '', $erreurs);
@@ -397,21 +468,41 @@ class PlatController
 
         try {
             $photoUrl = $this->enregistrerPhoto();
-            $stmt = $this->db->prepare(
-                'UPDATE plat
-                 SET nom = ?, prix = ?, id_categorie = ?, descriptions = ?, disponible = ?,
-                     photo_url = COALESCE(?, photo_url)
-                 WHERE id = ? AND supprime_le IS NULL'
-            );
-            $stmt->execute([
-                $plat['nom'],
-                $prix,
-                $idCategorie,
-                $plat['descriptions'] !== '' ? $plat['descriptions'] : null,
-                $disponible,
-                $photoUrl,
-                $validatedId,
-            ]);
+
+            if ($stockInfo['present']) {
+                $stmt = $this->db->prepare(
+                    'UPDATE plat
+                     SET nom = ?, prix = ?, id_categorie = ?, descriptions = ?, disponible = ?,
+                         photo_url = COALESCE(?, photo_url), stock = ?
+                     WHERE id = ? AND supprime_le IS NULL'
+                );
+                $stmt->execute([
+                    $plat['nom'],
+                    $prix,
+                    $idCategorie,
+                    $plat['descriptions'] !== '' ? $plat['descriptions'] : null,
+                    $disponible,
+                    $photoUrl,
+                    $stockInfo['valeur'],
+                    $validatedId,
+                ]);
+            } else {
+                $stmt = $this->db->prepare(
+                    'UPDATE plat
+                     SET nom = ?, prix = ?, id_categorie = ?, descriptions = ?, disponible = ?,
+                         photo_url = COALESCE(?, photo_url)
+                     WHERE id = ? AND supprime_le IS NULL'
+                );
+                $stmt->execute([
+                    $plat['nom'],
+                    $prix,
+                    $idCategorie,
+                    $plat['descriptions'] !== '' ? $plat['descriptions'] : null,
+                    $disponible,
+                    $photoUrl,
+                    $validatedId,
+                ]);
+            }
         } catch (PDOException $e) {
             $this->afficherFormulaire(true, $plat, 'Impossible de modifier le plat.');
             return;

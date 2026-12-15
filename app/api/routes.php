@@ -1,6 +1,9 @@
-<?php 
+<?php
 
-Flight::groupe('/api/v1', function() {
+require_once __DIR__ . '/Reponse.php';
+require_once __DIR__ . '/v1/CommandeControllerV1.php';
+
+Flight::group('/api/v1', function () {
     Flight::route('GET /commandes', [CommandeControllerV1::class, 'lister']);
     Flight::route('GET /commandes/@id', [CommandeControllerV1::class, 'lire']);
 });

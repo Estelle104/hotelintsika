@@ -69,6 +69,23 @@ $csrfToken = htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8');
                 <?php endif; ?>
             </article>
         </section>
+        <section class="carte">
+            <h2>Paiement</h2>
+            <p>Montant à payer : <?= number_format((int) ($commande['montant_total'] ?? 0), 0, ',', ' ') ?> Ar.
+            Le paiement doit correspondre exactement à ce montant ; un seul paiement actif est accepté par commande.</p>
+            <form action="<?= $baseUrl ?>paiements" method="post" data-api-method="POST" data-api-url="<?= $baseUrl ?>paiements">
+                <input type="hidden" name="id_commande" value="<?= (int) ($commande['id'] ?? 0) ?>">
+                <input type="hidden" name="montant" value="<?= (int) ($commande['montant_total'] ?? 0) ?>">
+                <label for="id_caisse">Payer via la caisse (optionnel)</label>
+                <select id="id_caisse" name="id_caisse">
+                    <option value="">Aucune</option>
+                    <?php foreach ((is_array($caisses ?? null) ? $caisses : []) as $caisse): ?>
+                        <option value="<?= (int) $caisse['id'] ?>"><?= htmlspecialchars((string) $caisse['libelle'], ENT_QUOTES, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button class="btn" type="submit">Payer maintenant</button>
+            </form>
+        </section>
         <section>
             <h2>Articles commandés</h2>
             <div class="carte tableau">

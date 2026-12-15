@@ -93,6 +93,16 @@ $action = $isEdit
                                     <p class="erreur-champ" id="erreur-disponible" role="alert"><?= htmlspecialchars((string) $erreurs['disponible'], ENT_QUOTES, 'UTF-8') ?></p>
                                 <?php endif; ?>
                             </div>
+                            <div>
+                                <label for="stock">Stock (vide = non suivi)</label>
+                                <input id="stock" name="stock" type="number" min="0" step="1" placeholder="Ex. 20"
+                                    value="<?= htmlspecialchars((string) ($plat['stock'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                                    <?php if (!empty($erreurs['stock'])): ?>aria-invalid="true" aria-describedby="erreur-stock"<?php endif; ?>>
+                                <?php if (!empty($erreurs['stock'])): ?>
+                                    <p class="erreur-champ" id="erreur-stock" role="alert"><?= htmlspecialchars((string) $erreurs['stock'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <?php endif; ?>
+                                <p class="champ-aide">Alerte « stock bas » sur le tableau de bord si stock ≤ 5.</p>
+                            </div>
                             <div class="champ-large">
                                 <label for="description">Description</label>
                                 <textarea id="description" name="descriptions" rows="4" maxlength="255" placeholder="Décrivez les ingrédients ou l’accompagnement."

@@ -183,3 +183,22 @@ window.addEventListener('pageshow', () => {
         bouton.disabled = false;
     });
 });
+
+// Perte / retour de connexion : avertir sans perdre la saisie en cours.
+window.addEventListener('offline', () => {
+    const feedback = document.querySelector('[data-feedback]');
+    if (feedback instanceof HTMLElement) {
+        feedback.textContent = 'Vous êtes hors ligne : vos saisies sont conservées, réessayez dès le retour du réseau.';
+        feedback.dataset.kind = 'error';
+        feedback.hidden = false;
+    }
+});
+
+window.addEventListener('online', () => {
+    const feedback = document.querySelector('[data-feedback]');
+    if (feedback instanceof HTMLElement && (feedback.textContent ?? '').startsWith('Vous êtes hors ligne')) {
+        feedback.textContent = 'Connexion rétablie : vous pouvez réessayer l’envoi.';
+        feedback.dataset.kind = 'success';
+        feedback.hidden = false;
+    }
+});

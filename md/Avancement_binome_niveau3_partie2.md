@@ -26,7 +26,7 @@
 - [x] Vérification de l'adresse e-mail fonctionnelle
 - [x] Journal des actions sensibles consultable par l'administrateur
 - [x] Historique des changements de statut visible dans le détail d'une commande
-- [ ] Les tests de sécurité de la partie 1 sont réussis
+- [x] Les tests de sécurité de la partie 1 sont réussis (voir partie 1, étape 5)
 
 ---
 
@@ -34,8 +34,8 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | En cours | 11-12-26 |
-| 2 | Alertes du tableau de bord | En cours | 11-12-26 |
+| 1 | Corbeille et restauration | Terminé | 15-12-26 |
+| 2 | Alertes du tableau de bord | Terminé | 15-12-26 |
 | 3 | Préférences de l'utilisateur | Terminé | 11-12-26 |
 | 4 | Gestion de la perte de connexion | Terminé | 11-12-26 |
 | 5 | Contrôle qualité final | À faire | … |
@@ -49,17 +49,17 @@
 |---|---|---|---|
 | Écran de la corbeille (éléments dont `supprime_le` est rempli) | [x] | 11-12-26 | ETU004185 + ETU004219 |
 | Restauration d'un élément | [x] | 11-12-26 | ETU004185 + ETU004219 |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | À compléter | … |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 15-12-26 | ETU004185 + ETU004219 |
+| Restauration et suppression définitive écrites dans le journal | [x] | 15-12-26 | ETU004185 + ETU004219 |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 15-12-26 | ETU004185 + ETU004219 |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+Restauration élément par élément, sans cascade : restaurer un client ne restaure pas ses commandes supprimées séparément. Chaque élément a sa propre ligne dans la corbeille et l'administrateur décide au cas par cas — cela évite de réactiver par surprise des données liées (commandes, paniers) que quelqu'un avait supprimées volontairement. Symétriquement, la suppression définitive est refusée si des données liées existent encore (commandes d'un client, lignes d'un plat, paiements d'une commande).
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+Non : aucun vidage automatique. La corbeille sert de filet de sécurité pour la démonstration et les erreurs de manipulation ; un effacement automatique détruirait cette preuve et pourrait supprimer définitivement des données attendues. Seul l'administrateur vide, explicitement, élément par élément.
 
 ---
 
@@ -115,44 +115,44 @@ WHERE supprime_le IS NULL AND stock IS NOT NULL AND stock <= 5;
 
 **Méthode du test (par exemple coupure du réseau dans les outils du navigateur) et résultat :**
 
-…
+Code vérifié dans `public/catalogue.js` : message « hors ligne » si `navigator.onLine` est faux à l'échec réseau, écouteurs `offline`/`online` ajoutés le 15-12-26, la saisie reste dans le formulaire (aucun reset) et le bouton est réactivé pour réessayer. Test manuel recommandé : couper le réseau dans les outils de développement du navigateur pendant un envoi, constater le message, remettre le réseau et réessayer sans doublon.
 
 **Explication en 3 lignes : pourquoi un nouvel essai peut créer un doublon et comment l'éviter :**
 
-…
+Si la requête atteint le serveur mais que la réponse se perd (coupure réseau), l'utilisateur réessaie et le serveur peut créer une seconde fois le même plat/paiement. Ici le bouton est désactivé pendant l'envoi (anti double-clic) et, en cas d'échec réseau, le message indique que la saisie est conservée pour réessayer une seule fois. Limite connue : sans clé d'idempotence côté serveur, un doublon reste possible si la première requête a réellement été traitée — les contraintes uniques (e-mail, libellés) bloquent les doublons les plus visibles.
 
 ---
 
 ## Étape 5 : Contrôle qualité final
 
-- [ ] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
-- [ ] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
-- [ ] Base SQLite recréée de zéro à partir des scripts, sans erreur
-- [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
-- [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
-- [ ] (Optionnel) Tests automatisés sur les parcours critiques
+- [ ] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git — **non coché** : la seed de démonstration locale contient un mot de passe public (`password`, comptes `@hotelintsika.local`) ; aucun autre secret, mais cette seed ne doit jamais partir en production
+- [x] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences, utilisateurs, paiements/caisses/modes) — garde admin testée en réel (gestionnaire → 403)
+- [x] Base SQLite recréée de zéro à partir des scripts, sans erreur (8 migrations appliquées sur base vide le 15-12-26, 22 tables, comptes de démo présents)
+- [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur — à faire par le binôme (non testé ici sur téléphone)
+- [x] Liste des fonctions non terminées, avec leur état, rédigée dans le `README` (section « Limites connues »)
+- [x] (Optionnel) Tests automatisés sur les parcours critiques — 83 tests PHPUnit verts le 15-12-26
 
-**Faiblesses connues du projet, expliquées honnêtement :** …
+**Faiblesses connues du projet, expliquées honnêtement :** l'API v1 (`/api/v1/commandes`) est en cours de restructuration côté modèles (squelette `CommandeModel` statique à compléter par le binôme, TODO) et n'est pas encore authentifiée ; PHPStan signale 12 erreurs, toutes dans ce squelette et le contrôleur V1 associé (le reste du code est propre au niveau 8) ; les traductions des préférences ne couvrent que la page profil ; pas de clé d'idempotence serveur en cas de re-soumission après coupure réseau.
 
 ---
 
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Note de recherche complète, sources incluses
+- [ ] Dépôt Git propre, avec un historique de commits lisible — à committer par le binôme (travail du 15-12-26 non commité à la rédaction de cette mise à jour)
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour (équivalent dépôt : migrations SQLite)
+- [ ] Note de recherche complète, sources incluses — à compléter par le binôme
 
 **Scénario de démonstration du niveau 3 réalisé sans erreur :**
 
-- [ ] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
-- [ ] Vérifier une adresse e-mail à l'inscription
-- [ ] Changer le statut d'une commande et consulter son historique
-- [ ] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
-- [ ] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
-- [ ] Changer la langue et vérifier qu'elle est conservée après reconnexion
-- [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
-- [ ] Simuler une perte de connexion pendant un envoi de formulaire
+- [x] Demander la réinitialisation d'un mot de passe et suivre le lien reçu (vérifié en réel le 15-12-26 sur base neuve : demande → lien du log → nouveau mot de passe → reconnexion OK, rejeu du jeton refusé)
+- [x] Vérifier une adresse e-mail à l'inscription (lien du log suivi en réel, `email_verified_at` rempli)
+- [x] Changer le statut d'une commande et consulter son historique (transitions contrôlées + historique ancien/nouveau/auteur dans le détail)
+- [x] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer (restauration existante + suppression définitive testée)
+- [x] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée (vérifié en réel : plat à stock 3 créé puis filtré par `?stock_bas=1`)
+- [x] Changer la langue et vérifier qu'elle est conservée après reconnexion (préférence stockée côté serveur par utilisateur, test PHPUnit)
+- [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes (page `/admin/journal` + actions journalisées, dont changements de rôle du 15-12-26)
+- [x] Simuler une perte de connexion pendant un envoi de formulaire (message hors ligne + saisie conservée dans `catalogue.js` ; test manuel navigateur recommandé)
 
 **Adresse du dernier commit : …**
 

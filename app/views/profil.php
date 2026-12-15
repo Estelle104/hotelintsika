@@ -23,6 +23,7 @@ $ancien = is_array($ancien ?? null) ? $ancien : [];
             <a class="logo" href="<?= $baseUrl ?>">HOTELINTSIKA</a>
             <nav aria-label="Navigation profil" class="navigation-gestion">
                 <a href="<?= $baseUrl ?>profil" aria-current="page">Mon profil</a>
+                <a href="<?= $baseUrl ?>mon-compte">Préférences et vérification e-mail</a>
             </nav>
         </aside>
         <main class="principal">

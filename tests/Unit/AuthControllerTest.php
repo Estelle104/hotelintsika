@@ -183,6 +183,212 @@ class AuthControllerTest extends TestCase
         $this->assertSame('ancien-client@example.com', $profil['email']);
     }
 
+    public function testReinitialiserAccepteUnJetonValideUneSeuleFois(): void
+    {
+        $db = $this->createResetDatabase();
+        $hashAvant = $this->motDePasseHash($db);
+
+        $app = $this->createResetApp([
+            'jeton' => 'jeton-valide-test',
+            'mdp' => 'nouveau-mot-de-passe',
+            'confirmation' => 'nouveau-mot-de-passe',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/login');
+
+        (new AuthController($app, $db, new Session(['start_session' => false])))->reinitialiser();
+
+        $this->assertNotSame($hashAvant, $this->motDePasseHash($db));
+        $this->assertTrue(password_verify('nouveau-mot-de-passe', $this->motDePasseHash($db)));
+
+        $stmt = $db->prepare('SELECT COUNT(*) FROM jeton_compte WHERE utilise_le IS NOT NULL');
+        $stmt->execute();
+        $this->assertSame(1, (int) $stmt->fetchColumn());
+
+        // Deuxième emploi du même jeton : refusé.
+        $app2 = $this->createResetApp([
+            'jeton' => 'jeton-valide-test',
+            'mdp' => 'autre-mot-de-passe',
+            'confirmation' => 'autre-mot-de-passe',
+        ]);
+        $app2->expects($this->once())
+            ->method('render')
+            ->with(
+                'auth/reinitialiser',
+                $this->callback(static function (array $data): bool {
+                    return $data['jetonValide'] === false
+                        && str_contains((string) $data['erreur'], 'invalide ou a expiré');
+                })
+            );
+
+        (new AuthController($app2, $db, new Session(['start_session' => false])))->reinitialiser();
+        $this->assertTrue(password_verify('nouveau-mot-de-passe', $this->motDePasseHash($db)));
+    }
+
+    public function testReinitialiserRefuseUnJetonExpire(): void
+    {
+        $db = $this->createResetDatabase(expireDansHeures: -1);
+
+        $app = $this->createResetApp([
+            'jeton' => 'jeton-valide-test',
+            'mdp' => 'nouveau-mot-de-passe',
+            'confirmation' => 'nouveau-mot-de-passe',
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'auth/reinitialiser',
+                $this->callback(static function (array $data): bool {
+                    return $data['jetonValide'] === false;
+                })
+            );
+
+        (new AuthController($app, $db, new Session(['start_session' => false])))->reinitialiser();
+    }
+
+    public function testDemandeReinitialisationMemeMessagePourAdresseInconnue(): void
+    {
+        $db = $this->createResetDatabase(0);
+        $messages = [];
+
+        foreach (['client@example.com', 'inconnu@example.com'] as $email) {
+            $capture = null;
+            $app = $this->createResetApp(['email' => $email]);
+            $app->method('render')->willReturnCallback(
+                static function (string $vue, array $data) use (&$capture): void {
+                    $capture = $data['message'] ?? null;
+                }
+            );
+
+            (new AuthController($app, $db, new Session(['start_session' => false])))->demanderMotDePasseOublie();
+            $messages[] = $capture;
+        }
+
+        $this->assertNotNull($messages[0]);
+        $this->assertSame($messages[0], $messages[1]);
+
+        // Un seul jeton créé (pour l'adresse connue uniquement).
+        $stmt = $db->prepare('SELECT COUNT(*) FROM jeton_compte');
+        $stmt->execute();
+        $this->assertSame(1, (int) $stmt->fetchColumn());
+    }
+
+    public function testDemandeReinitialisationLimiteeATroisParHeure(): void
+    {
+        $db = $this->createResetDatabase(0);
+
+        foreach (['client@example.com', 'client@example.com', 'client@example.com', 'client@example.com'] as $email) {
+            $app = $this->createResetApp(['email' => $email]);
+            (new AuthController($app, $db, new Session(['start_session' => false])))->demanderMotDePasseOublie();
+        }
+
+        $stmt = $db->prepare('SELECT COUNT(*) FROM jeton_compte');
+        $stmt->execute();
+        $this->assertSame(3, (int) $stmt->fetchColumn());
+
+        // Le jeton n'est jamais stocké en clair : seule son empreinte SHA-256 (64 hex) est conservée.
+        $stmt = $db->prepare('SELECT jeton_hash FROM jeton_compte LIMIT 1');
+        $stmt->execute();
+        $empreinte = (string) $stmt->fetchColumn();
+        $this->assertSame(64, strlen($empreinte));
+        $this->assertTrue(ctype_xdigit($empreinte));
+    }
+
+    private function createResetDatabase(int $expireDansHeures = 1): SimplePdo
+    {
+        $db = new SimplePdo('sqlite::memory:');
+        $db->exec(
+            'CREATE TABLE utilisateur (
+                id INTEGER PRIMARY KEY,
+                nom TEXT NOT NULL,
+                email TEXT NOT NULL,
+                mot_de_passe_hash TEXT NOT NULL,
+                id_role INTEGER NOT NULL DEFAULT 2,
+                actif INTEGER NOT NULL DEFAULT 1
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE jeton_compte (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_utilisateur INTEGER NOT NULL,
+                type TEXT NOT NULL,
+                jeton_hash TEXT NOT NULL,
+                expire_le TEXT NOT NULL,
+                utilise_le TEXT,
+                cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE journal_actions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_utilisateur INTEGER,
+                action TEXT NOT NULL,
+                cible_type TEXT,
+                cible_id INTEGER,
+                details TEXT,
+                cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'
+        );
+        $stmt = $db->prepare(
+            'INSERT INTO utilisateur (id, nom, email, mot_de_passe_hash) VALUES (5, \'Client Test\', \'client@example.com\', ?)'
+        );
+        $stmt->execute([password_hash('ancien-mot-de-passe', PASSWORD_DEFAULT)]);
+
+        if ($expireDansHeures !== 0) {
+            $expire = gmdate('Y-m-d H:i:s', time() + $expireDansHeures * 3600);
+            $stmt = $db->prepare(
+                'INSERT INTO jeton_compte (id_utilisateur, type, jeton_hash, expire_le)
+                 VALUES (5, \'reinitialisation_mdp\', ?, ?)'
+            );
+            $stmt->execute([hash('sha256', 'jeton-valide-test'), $expire]);
+        }
+
+        return $db;
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     * @return Engine&\PHPUnit\Framework\MockObject\MockObject
+     */
+    private function createResetApp(array $data): Engine
+    {
+        $requestData = new class ($data) {
+            /** @var array<string, mixed> */
+            private array $data;
+
+            /** @param array<string,mixed> $data */
+            public function __construct(array $data)
+            {
+                $this->data = $data;
+            }
+
+            /** @return array<string,mixed> */
+            public function getData(): array
+            {
+                return $this->data;
+            }
+        };
+        $request = (object) [
+            'data' => $requestData,
+            'query' => (object) [],
+        ];
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'redirect', 'render'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+
+        return $app;
+    }
+
+    private function motDePasseHash(SimplePdo $db): string
+    {
+        $stmt = $db->prepare('SELECT mot_de_passe_hash FROM utilisateur WHERE id = 5');
+        $stmt->execute();
+
+        return (string) $stmt->fetchColumn();
+    }
+
     /**
      * @dataProvider roleRedirects
      */

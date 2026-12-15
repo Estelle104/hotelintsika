@@ -43,7 +43,7 @@ final class AdminJournalController
             $params[] = $date;
         }
 
-        $condition = $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
+        $condition = ' WHERE ' . implode(' AND ', $where);
         $count = $this->db->prepare('SELECT COUNT(*) FROM journal_actions j' . $condition);
         $count->execute($params);
         $total = (int) $count->fetchColumn();

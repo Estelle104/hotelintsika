@@ -56,6 +56,21 @@ $estAdministrateur = !empty($estAdministrateur);
                             <?php endforeach; ?>
                         </select>
                     </div>
+                    <div>
+                        <label for="filtre-disponible">Disponibilité</label>
+                        <select id="filtre-disponible" name="disponible">
+                            <option value="">Toutes</option>
+                            <option value="1"<?= (string) ($disponibleFiltre ?? '') === '1' ? ' selected' : '' ?>>Disponible</option>
+                            <option value="0"<?= (string) ($disponibleFiltre ?? '') === '0' ? ' selected' : '' ?>>Indisponible</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filtre-stock">Stock bas (≤ 5)</label>
+                        <select id="filtre-stock" name="stock_bas">
+                            <option value="">Non</option>
+                            <option value="1"<?= !empty($stockBasFiltre) ? ' selected' : '' ?>>Oui uniquement</option>
+                        </select>
+                    </div>
                     <button class="btn sec" type="submit">Rechercher</button>
                 </form>
 
@@ -66,13 +81,14 @@ $estAdministrateur = !empty($estAdministrateur);
                                 <th scope="col">Plat</th>
                                 <th scope="col">Catégorie</th>
                                 <th scope="col">Prix</th>
+                                <th scope="col">Stock</th>
                                 <th scope="col">Disponibilité</th>
                                 <th scope="col">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if ($plats === []): ?>
-                                <tr><td colspan="5">Aucun plat trouvé.</td></tr>
+                                <tr><td colspan="6">Aucun plat trouvé.</td></tr>
                             <?php endif; ?>
                             <?php foreach ($plats as $plat): ?>
                                 <tr>
@@ -84,6 +100,7 @@ $estAdministrateur = !empty($estAdministrateur);
                                     </td>
                                     <td><?= htmlspecialchars((string) $plat['categorie'], ENT_QUOTES, 'UTF-8') ?></td>
                                     <td><?= number_format((int) $plat['prix'], 0, ',', ' ') ?> Ar</td>
+                                    <td><?= array_key_exists('stock', $plat) ? (($plat['stock'] === null) ? '—' : (int) $plat['stock']) : '—' ?></td>
                                     <td>
                                         <?php if ((int) $plat['disponible'] === 1): ?>
                                             <span class="badge ok">Disponible</span>
@@ -95,7 +112,6 @@ $estAdministrateur = !empty($estAdministrateur);
                                         <a class="btn sec petit" href="<?= $baseUrl ?>gestionnaire/plats/modifier/<?= (int) $plat['id'] ?>">Modifier</a>
                                         <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post"
                                             data-confirm="Supprimer ce plat ? Il disparaitra des listes et des paniers, mais restera dans l’historique des commandes.">
-                                        <form action="<?= $baseUrl ?>gestionnaire/plats/supprimer/<?= (int) $plat['id'] ?>" method="post" data-confirm="Êtes-vous sûr de vouloir supprimer ce plat ?">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <button class="btn danger petit" type="submit">Supprimer</button>
                                         </form>

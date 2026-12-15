@@ -82,8 +82,8 @@ foreach ($evolution as $point) {
             <?php if ($stockBas !== [] || $commandesEnRetard !== []): ?>
                 <section class="carte" aria-labelledby="alertes-title">
                     <h2 id="alertes-title">⚠ Alertes</h2>
-                    <?php if ($stockBas !== []): ?><p>⚠ Stock faible : <?= count($stockBas) ?> plat(s) concerné(s). <a href="<?= $baseUrl ?>gestionnaire/plats">Voir les plats</a></p><?php endif; ?>
-                    <?php if ($commandesEnRetard !== []): ?><p>⚠ Commandes en retard : <?= count($commandesEnRetard) ?>. <a href="<?= $baseUrl ?>gestionnaire/commandes">Voir les commandes</a></p><?php endif; ?>
+                    <?php if ($stockBas !== []): ?><p>⚠ Stock faible : <?= count($stockBas) ?> plat(s) concerné(s). <a href="<?= $baseUrl ?>gestionnaire/plats?stock_bas=1">Voir les plats en stock bas</a></p><?php endif; ?>
+                    <?php if ($commandesEnRetard !== []): ?><p>⚠ Commandes en retard : <?= count($commandesEnRetard) ?>. <a href="<?= $baseUrl ?>gestionnaire/commandes?statut=EN_ATTENTE">Voir les commandes en attente</a></p><?php endif; ?>
                 </section>
             <?php endif; ?>
 

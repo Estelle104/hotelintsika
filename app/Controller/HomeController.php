@@ -404,14 +404,6 @@ class HomeController
         ]);
     }
 
-    private function renderHome(string $view): void
-    {
-        $this->app->render($view, [
-            'baseUrl' => $this->config->baseUrl(),
-            'csrfToken' => $this->obtenirJetonCsrf(),
-        ]);
-    }
-
     private function obtenirJetonCsrf(string $key = 'commande_csrf_token'): string
     {
         $token = $this->session->get($key);

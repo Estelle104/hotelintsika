@@ -67,6 +67,27 @@ class PaiementController
         ], 403);
     }
 
+    /** CSRF : en-tête X-CSRF-Token comparé aux jetons des formulaires (client ou gestionnaire). */
+    private function verifierJetonCsrf(): bool
+    {
+        $token = \flight\net\Request::getHeader('X-CSRF-Token');
+
+        foreach (['commande_csrf_token', 'catalogue_csrf_token'] as $cleSession) {
+            $expected = $this->session->get($cleSession);
+
+            if (is_string($expected) && $expected !== '' && hash_equals($expected, $token)) {
+                return true;
+            }
+        }
+
+        $this->app->json([
+            'success' => false,
+            'message' => 'Jeton CSRF invalide.'
+        ], 403);
+
+        return false;
+    }
+
     /**
      * GET /paiements
      * Les clients voient leurs paiements; gestionnaires et administrateurs les voient tous.
@@ -182,8 +203,16 @@ class PaiementController
             return;
         }
 
-        if ((int) $this->session->get('utilisateur_role') !== UserRole::CLIENT) {
+        $estClient = (int) $this->session->get('utilisateur_role') === UserRole::CLIENT;
+
+        // Un client paie ses commandes ; un gestionnaire/administrateur peut
+        // enregistrer le paiement pour le compte d'un client (cahier 4.11).
+        if (!$estClient && !$this->peutVoirTousLesPaiements()) {
             $this->refuserAccesPaiement();
+            return;
+        }
+
+        if (!$this->verifierJetonCsrf()) {
             return;
         }
 
@@ -221,9 +250,9 @@ class PaiementController
             return;
         }
 
-        $clientId = $this->clientId($utilisateurId);
+        $clientId = $estClient ? $this->clientId($utilisateurId) : null;
 
-        if ($clientId === null) {
+        if ($estClient && $clientId === null) {
             $this->app->json([
                 'success' => false,
                 'message' => 'Profil client introuvable.'
@@ -253,11 +282,19 @@ class PaiementController
         $this->db->beginTransaction();
 
         try {
-            $commandeStmt = $this->db->prepare(
-                'SELECT id, montant_total FROM commande
-                 WHERE id = ? AND id_client = ? AND supprime_le IS NULL'
-            );
-            $commandeStmt->execute([$idCommande, $clientId]);
+            if ($clientId !== null) {
+                $commandeStmt = $this->db->prepare(
+                    'SELECT id, montant_total FROM commande
+                     WHERE id = ? AND id_client = ? AND supprime_le IS NULL'
+                );
+                $commandeStmt->execute([$idCommande, $clientId]);
+            } else {
+                $commandeStmt = $this->db->prepare(
+                    'SELECT id, montant_total FROM commande
+                     WHERE id = ? AND supprime_le IS NULL'
+                );
+                $commandeStmt->execute([$idCommande]);
+            }
             $commande = $commandeStmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$commande) {
@@ -384,5 +421,106 @@ class PaiementController
         $insert->execute([$libelle]);
 
         return (int) $this->db->lastInsertId();
+    }
+
+    private function obtenirJetonCsrf(): string
+    {
+        $token = $this->session->get('catalogue_csrf_token');
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('catalogue_csrf_token', $token);
+        }
+
+        return $token;
+    }
+
+    /** GET /gestionnaire/paiements — liste filtrable + enregistrement d'un paiement. */
+    public function pageIndex(): void
+    {
+        if (!$this->peutVoirTousLesPaiements()) {
+            $this->app->halt(403, 'Accès réservé aux gestionnaires et administrateurs.');
+            return;
+        }
+
+        $requete = $this->app->request()->query;
+        $statutFiltre = is_string($requete->statut ?? null) ? trim($requete->statut) : '';
+        $dateDu = $this->lireDateFiltre(is_string($requete->du ?? null) ? $requete->du : '');
+        $dateAu = $this->lireDateFiltre(is_string($requete->au ?? null) ? $requete->au : '');
+
+        $conditions = ['c.supprime_le IS NULL'];
+        $params = [];
+
+        if ($statutFiltre !== '') {
+            $conditions[] = "COALESCE(s.libelle, '') = ?";
+            $params[] = $statutFiltre;
+        }
+        if ($dateDu !== '') {
+            $conditions[] = 'p.cree_le >= ?';
+            $params[] = $dateDu . ' 00:00:00';
+        }
+        if ($dateAu !== '') {
+            $conditions[] = 'p.cree_le < ?';
+            $params[] = gmdate('Y-m-d H:i:s', (int) strtotime($dateAu . ' +1 day'));
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT p.id, p.id_commande, p.cree_le, p.montant, p.paye_par,
+                    s.libelle AS statut, cl.nom AS nom_client
+             FROM paiement p
+             INNER JOIN commande c ON c.id = p.id_commande
+             LEFT JOIN client cl ON cl.id = c.id_client
+             LEFT JOIN statut s ON s.id = p.id_statut
+             WHERE ' . implode(' AND ', $conditions) . '
+             ORDER BY p.cree_le DESC, p.id DESC'
+        );
+        $stmt->execute($params);
+        $paiements = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $stmt = $this->db->prepare(
+            "SELECT c.id, c.montant_total, cl.nom AS nom_client, c.date_commande
+             FROM commande c
+             INNER JOIN client cl ON cl.id = c.id_client
+             WHERE c.supprime_le IS NULL
+               AND NOT EXISTS (
+                   SELECT 1 FROM paiement p
+                   LEFT JOIN statut s2 ON s2.id = p.id_statut
+                   WHERE p.id_commande = c.id AND COALESCE(s2.libelle, '') <> 'ANNULEE'
+               )
+             ORDER BY c.date_commande ASC"
+        );
+        $stmt->execute();
+        $commandesImpayees = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $stmt = $this->db->prepare('SELECT id, libelle FROM caisse ORDER BY libelle');
+        $stmt->execute();
+        $caisses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->app->render('gestionnaire/paiements/index', [
+            'baseUrl' => (string) $this->app->get('flight.base_url'),
+            'cspNonce' => (string) $this->app->get('csp_nonce'),
+            'csrfToken' => $this->obtenirJetonCsrf(),
+            'paiements' => $paiements,
+            'commandesImpayees' => $commandesImpayees,
+            'caisses' => $caisses,
+            'filtres' => [
+                'statut' => $statutFiltre,
+                'du' => $dateDu,
+                'au' => $dateAu,
+            ],
+        ]);
+    }
+
+    private function lireDateFiltre(string $valeur): string
+    {
+        $valeur = trim($valeur);
+
+        if ($valeur === '') {
+            return '';
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur);
+
+        return $date !== false && $date->format('Y-m-d') === $valeur ? $valeur : '';
     }
 }
