@@ -1,4 +1,4 @@
-<?php
+<?php 
 
 use App\Model\Commande as CommandeModel;
 
@@ -6,19 +6,22 @@ class CommandeControllerV1
 {
     public static function lister(): void
     {
-        $modele = new CommandeModel(Flight::db());
-        $liste = $modele->lister();
+        $liste = CommandeModel::lister();
+        // Flight::json($liste, 200);
         Reponse::ok($liste, 200);
     }
 
-    public static function lire(string $id): void
+    public static function lire(int $id): void
     {
-        $modele = new CommandeModel(Flight::db());
-        $commande = $modele->trouver((int) $id);
+        $commande = CommandeModel::trouver($id);
         if ($commande === null) {
+            // Flight::halt(404, 'Commande non trouvée');
+            // Flight::json([
+            //     'status' => 404,
+            //     'message' => 'Commande non trouvée'
+            // ]);
             Reponse::erreur('Commande non trouvée', 404);
-            return;
         }
-        Reponse::ok($commande, 200);
+        Flight::json($commande, 200);
     }
 }
