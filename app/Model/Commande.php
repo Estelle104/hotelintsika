@@ -6,10 +6,10 @@ namespace App\Model;
 use flight\ActiveRecord;
 use PDO;
 use InvalidArgumentException;
-/** @property int $id @property int $id_client @property int|null $cree_par @property string $date_commande @property int|null $mode_livraison @property string|null $adresse_livraison @property int|null $id_statut @property string|null $supprime_le @property string|null $deleted_at @property int $montant_total */
+
 class Commande extends ActiveRecord
 {
-    /** @var list<string> */
+
     private const COLONNES = ['id_client', 'cree_par', 'date_commande', 'mode_livraison', 'adresse_livraison', 'id_statut', 'montant_total'];
     public function __construct($databaseConnection)
     {
