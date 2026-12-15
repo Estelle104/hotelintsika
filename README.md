@@ -19,6 +19,17 @@ L’application est ensuite accessible à l’adresse `http://localhost:8000`.
 
 Les migrations et les données de démonstration se trouvent dans `migrations/`. Les comptes de démonstration doivent être renseignés dans le fichier d’avancement après leur création dans l’environnement local ; aucun mot de passe réel ne doit être ajouté au dépôt.
 
+### Initialiser SQLite avec les scripts complets
+
+Pour créer une base SQLite neuve avec le schéma complet et les données de référence/de démonstration, exécutez depuis la racine du projet :
+
+```bash
+sqlite3 database.sqlite < migrations/table.sql
+sqlite3 database.sqlite < migrations/donnee.sql
+```
+
+`table.sql` contient le schéma courant et `donnee.sql` les données initiales. Ces scripts sont prévus pour une base vide ; utilisez cette méthode **ou** `php runway migrate`, pas les deux sur la même base. Runway continue d’utiliser les migrations SQLite horodatées.
+
 ## Vérifications
 
 ```bash
