@@ -33,8 +33,22 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 ### Partie 2 — `GET /api/v1/commandes`
 
-```
-(commande + réponse)
+```bash
+curl -i http://localhost:8000/api/v1/commandes
+
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Wed, 16 Dec 2026 19:28:54 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=5a6bf7eb82; expires=Fri, 17 Dec 2027 01:28:54 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=4da3ffe43daad087903067b497196e7d; path=/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+
 ```
 
 ### Partie 3 — 404 JSON

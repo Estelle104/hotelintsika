@@ -198,7 +198,7 @@ Contrôlez : statut `200`, en-tête `Content-Type: application/json`, corps JSON
 
 
 2. Comparez la page `/commandes` et la réponse JSON : quelles données sont identiques, lesquelles diffèrent ?
-
+/commandes renvoie bien des donnees mais plus claires, les commandes sont dans un tableau en forme de string mais dans l'autre c'est de format json
 
 
 **Commit** : `feat(api): GET /api/v1/commandes`
