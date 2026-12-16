@@ -84,15 +84,23 @@ $router = $app->router();
 require __DIR__ . $ds . 'routes.php';
 require $projectRoot . $ds . 'app' . $ds . 'api' . $ds . 'routes.php';
 
-$app->map('notFound', function () use ($app): void {
-    $url = (string) $app->request()->url;
+// $app->map('notFound', function () use ($app): void {
+//     $url = (string) $app->request()->url;
 
-    if (str_starts_with($url, '/api')) {
-        $app->json([
-            'success' => false,
-            'message' => 'Route introuvable',
-        ], 404);
-        return;
+//     if (str_starts_with($url, '/api')) {
+//         $app->json([
+//             'success' => false,
+//             'message' => 'Route introuvable',
+//         ], 404);
+//         return;
+//     }
+// });
+
+Flight::map('notFound', function () {
+    if (str_starts_with(Flight::request()->url, '/api')) {
+        Reponse::erreur('Route introuvable', 404);
+    } else {
+        // page 404 HTML existante
     }
 });
 

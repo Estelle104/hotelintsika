@@ -53,8 +53,38 @@ Content-Type: application/json
 
 ### Partie 3 — 404 JSON
 
+``` bash
+curl -i http://localhost:8000/api/v1/commandes/99999 
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Wed, 16 Dec 2026 19:57:34 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=481760e968; expires=Fri, 17 Dec 2027 01:57:34 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=c6b57003aa3ac15c263ac0a8774571c0; path=/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"erreur":"Commande non trouv\u00e9e"}null
 ```
-(commande + réponse)
+
+```bash
+curl -i http://localhost:8000/api/v1/inconnu  
+HTTP/1.1 404 Not Found
+Host: localhost:8000
+Date: Wed, 16 Dec 2026 19:58:00 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=c73c9b55db; expires=Fri, 17 Dec 2027 01:58:00 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=1708f5ea12297688d20a19d44d8e7d83; path=/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"erreur":"Route introuvable"}
 ```
 
 ### Partie 4 — POST / PUT / DELETE
