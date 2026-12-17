@@ -20,11 +20,11 @@ class CommandeModel extends ActiveRecord
         'montant_total'
     ];
 
-    private SimplePdo $db; 
+    private SimplePdo $db;
 
     public function __construct(SimplePdo $databaseConnection)
     {
-        $this->db = $databaseConnection; 
+        $this->db = $databaseConnection;
         parent::__construct($databaseConnection, 'commande');
     }
 
@@ -42,7 +42,7 @@ class CommandeModel extends ActiveRecord
             'SELECT * FROM commande WHERE supprime_le IS NULL ORDER BY id'
         );
 
-        return $stmt->fetchAll(); 
+        return $stmt->fetchAll();
     }
 
     public static function trouver(int $id): ?array
@@ -54,7 +54,7 @@ class CommandeModel extends ActiveRecord
         );
         $stmt->execute(['id' => $id]);
 
-        return $stmt->fetch() ?: null; 
+        return $stmt->fetch() ?: null;
     }
 
     public static function creer(array $data): int
@@ -90,13 +90,14 @@ class CommandeModel extends ActiveRecord
             return false;
         }
 
+
         $sets = array_map(
             fn(string $c): string => $c . ' = :' . $c,
             array_keys($data)
         );
 
         $sql = 'UPDATE commande SET ' . implode(', ', $sets)
-             . ' WHERE id = :id AND supprime_le IS NULL';
+            . ' WHERE id = :id AND supprime_le IS NULL';
 
         $stmt = $model->db->prepare($sql);
         $stmt->execute($data + ['id' => $id]);
@@ -116,4 +117,29 @@ class CommandeModel extends ActiveRecord
 
         return $stmt->rowCount() > 0;
     }
-}   
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, string>
+     */
+    public static function valider(array $data): array
+    {
+        $erreurs = [];
+
+        $client = $data['client'] ?? $data['id_client'] ?? null;
+        if (empty($client)) {
+            $erreurs['client'] = 'obligatoire';
+        }
+
+        $montant = $data['montant'] ?? $data['montant_total'] ?? null;
+        $estEntierPositif = is_int($montant)
+            ? $montant > 0
+            : (is_string($montant) && preg_match('/^\d+$/', $montant) === 1 && (int) $montant > 0);
+
+        if (!$estEntierPositif) {
+            $erreurs['montant'] = 'entier positif attendu';
+        }
+
+        return $erreurs;
+    }
+}

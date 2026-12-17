@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\CommandeController;
+use App\Model\CommandeModel;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -13,6 +14,19 @@ use PHPUnit\Framework\TestCase;
 
 class CommandeControllerTest extends TestCase
 {
+    public function testSharedOrderValidationRejectsNegativeAndZeroAmounts(): void
+    {
+        self::assertSame(
+            ['montant' => 'entier positif attendu'],
+            CommandeModel::valider(['client' => 1, 'montant' => -5])
+        );
+        self::assertSame(
+            ['montant' => 'entier positif attendu'],
+            CommandeModel::valider(['client' => 1, 'montant' => 0])
+        );
+        self::assertSame([], CommandeModel::valider(['client' => 1, 'montant' => '2500']));
+    }
+
     /**
      * @dataProvider gestionnaireRoles
      */

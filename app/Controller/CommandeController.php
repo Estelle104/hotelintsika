@@ -10,6 +10,7 @@ use flight\Session;
 use PDO;
 use Throwable;
 use App\Utils\UserRole;
+use App\Model\CommandeModel;
 use RuntimeException;
 
 class CommandeController
@@ -616,6 +617,26 @@ class CommandeController
                 }
 
                 $montantTotal += (int) $ligne['prix'] * (int) $ligne['quantite'];
+            }
+
+            $erreursCommande = CommandeModel::valider([
+                'client' => $clientId,
+                'montant' => $montantTotal,
+            ]);
+
+            if ($erreursCommande !== []) {
+                $this->db->rollBack();
+                $champ = array_key_first($erreursCommande);
+                if ($champ === null) {
+                    $champ = 'commande';
+                }
+                $this->app->json([
+                    'success' => false,
+                    'erreurs' => [
+                        $champ => $erreursCommande[$champ],
+                    ],
+                ], 400);
+                return;
             }
 
             // Récupérer ou créer le statut initial.

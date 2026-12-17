@@ -152,7 +152,22 @@ Content-type: text/html; charset=UTF-8
 ### Partie 5 — Validation (400)
 
 ```
-(commande + réponse)
+curl -i -X POST http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" -d '{"client":"","montant":-5}'
+  
+HTTP/1.1 400 Bad Request
+Host: localhost:8000
+Date: Thu, 17 Dec 2026 19:46:11 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=5f85a550d3; expires=Sat, 18 Dec 2027 01:46:11 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=6248b49a9665a4b438017ba0ce211434; path=/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"erreur":"montant : entier positif attendu"}
 ```
 
 ### Partie 7 — Liste v2 avec pagination et filtre
