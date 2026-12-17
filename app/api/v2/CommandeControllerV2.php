@@ -11,7 +11,6 @@ class CommandeControllerV2{
         return is_array($donnees) ? $donnees : null;
     }
 
-    /** @return array<string, string> */
     private static function valider(array $donnees, bool $creation = false): array
     {
         $erreurs = [];
