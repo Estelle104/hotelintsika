@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/Reponse.php';
+require_once __DIR__ . '/v1/CommandePresenterV1.php';
 require_once __DIR__ . '/v1/CommandeControllerV1.php';
 require_once __DIR__ . '/v2/CommandeControllerV2.php';
 
