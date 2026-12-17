@@ -7,6 +7,7 @@ namespace App\Model;
 use flight\ActiveRecord;
 use flight\database\SimplePdo;
 use InvalidArgumentException;
+use PDO;
 
 class CommandeModel extends ActiveRecord
 {
@@ -34,27 +35,93 @@ class CommandeModel extends ActiveRecord
     }
 
 
-    public static function lister(): array
-    {
+    public static function lister(?string $statut = null,?int $limite = null,int $decalage = 0): array {
         $model = new self(\Flight::db());
+        $sql = '
+            SELECT
+                c.id,
+                cl.nom AS client,
+                c.montant_total AS montant,
+                s.libelle AS statut,
+                c.date_commande
+            FROM commande c
+            JOIN client cl ON cl.id = c.id_client
+            JOIN statut s ON s.id = c.id_statut
+            WHERE c.supprime_le IS NULL
+        ';
+        $params = [];
 
-        $stmt = $model->db->query(
-            'SELECT * FROM commande WHERE supprime_le IS NULL ORDER BY id'
-        );
+        if ($statut !== null) {
+            $sql .= ' AND s.libelle = :statut';
+            $params[':statut'] = $statut;
+        }
+
+        $stmt = $model->db->prepare($sql);
+        $stmt->execute($params);
 
         return $stmt->fetchAll();
+        // $sql .= ' ORDER BY c.id DESC';
+
+        // if ($limite !== null) {
+        //     $sql .= ' LIMIT :limite OFFSET :decalage';
+
+        //     $params[':limite'] = $limite;
+        //     $params[':decalage'] = $decalage;
+        // }
+
+        // $stmt = $model->db->prepare($sql);
+        // $stmt->execute($params);
+
+        // return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public static function trouver(int $id): ?array
-    {
+    public static function compter(?string $statut = null): int {
         $model = new self(\Flight::db());
 
-        $stmt = $model->db->prepare(
-            'SELECT * FROM commande WHERE id = :id AND supprime_le IS NULL'
-        );
-        $stmt->execute(['id' => $id]);
+        $sql = '
+            SELECT COUNT(*)
+            FROM commande c
+            JOIN client cl ON cl.id = c.id_client
+            JOIN statut s ON s.id = c.id_statut
+            WHERE c.supprime_le IS NULL
+        ';
 
-        return $stmt->fetch() ?: null;
+        $params = [];
+
+        if ($statut !== null) {
+            $sql .= ' AND s.libelle = :statut';
+            $params[':statut'] = $statut;
+        }
+
+        $stmt = $model->db->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public static function trouver(int $id): ?array{
+        $model = new self(\Flight::db());
+        $sql = '
+            SELECT
+                c.id,
+                cl.nom AS client,
+                c.montant_total AS montant,
+                s.libelle AS statut,
+                c.date_commande
+            FROM commande c
+            INNER JOIN client cl ON cl.id = c.id_client
+            INNER JOIN statut s ON s.id = c.id_statut
+            WHERE c.id = :id
+              AND c.supprime_le IS NULL
+              AND cl.supprime_le IS NULL
+        ';
+
+        $stmt = $model->db->prepare($sql);
+        $stmt->execute([':id' => $id]);
+
+        $commande = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return $commande ?: null;
     }
 
     public static function creer(array $data): int
