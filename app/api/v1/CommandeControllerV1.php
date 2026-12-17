@@ -23,7 +23,7 @@ class CommandeControllerV1
             // ]);
             Reponse::erreur('Commande non trouvée', 404);
         }
-        Flight::json($commande, 200);
+        Reponse::ok($commande, 200);
     }
 
      public static function creer(): void
@@ -63,11 +63,13 @@ class CommandeControllerV1
     public static function supprimer(string $id): void {
         $id = (int) $id;
         
-        if($commande = CommandeModel::trouver($id) === null) {
+        $commande = CommandeModel::trouver($id);
+        if($commande === null) {
             Reponse::erreur('Commande non trouvée', 404);
             return;
         }
         CommandeModel::supprimer($id);
-        Reponse::ok(['message' => 'Commande supprimée avec succès'], 200);
+        // Reponse::ok(['message' => 'Commande supprimée avec succès'], 204);
+         Flight::response()->status(204);
     }
 }

@@ -133,21 +133,20 @@ Content-Type: application/json
 
 **DELETE**
 ```bash
-curl -i -X DELETE http://localhost:8000/api/v1/commandes/10DELETE http://localhost:8000/api/v1/commandes/100
+curl -i -X DELETE http://localhost:8000/api/v1/commandes/100
 
-HTTP/1.1 200 OK
+HTTP/1.1 204 No Content
 Host: localhost:8000
-Date: Thu, 17 Dec 2026 04:01:36 GMT
+Date: Thu, 17 Dec 2026 04:09:03 GMT
 Connection: close
 X-Powered-By: PHP/8.3.6
-Set-Cookie: tracy-session=c83f47df96; expires=Fri, 17 Dec 2027 10:01:36 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
-Set-Cookie: PHPSESSID=0537aa216212abbd0064be2eee0f6e41; path=/; HttpOnly
+Set-Cookie: tracy-session=386724c469; expires=Fri, 17 Dec 2027 10:09:03 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=c3a2cab05d16f7eb3976c1cdb1089c11; path=/; HttpOnly
 Expires: Thu, 19 Nov 1981 08:52:00 GMT
 Cache-Control: no-store, no-cache, must-revalidate
 Pragma: no-cache
-Content-Type: application/json
+Content-type: text/html; charset=UTF-8
 
-{"message":"Commande supprim\u00e9e avec succ\u00e8s"}
 ```
 
 ### Partie 5 — Validation (400)
