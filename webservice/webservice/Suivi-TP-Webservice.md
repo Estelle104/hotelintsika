@@ -16,8 +16,8 @@
 | 0 | Préparation | Fait | 20 | tp webservice |
 | 1 | Isoler le modèle | Fait | 30 | Tous les modeles |
 | 2 | Première route API v1 | Fait | 30 | feat(api): GET /api/v1/commandes |
-| 3 | Codes HTTP et erreurs JSON | À faire | | |
-| 4 | POST, PUT, DELETE | À faire | | |
+| 3 | Codes HTTP et erreurs JSON | Fait | 30 | feat(api): réponses d'erreur JSON |
+| 4 | POST, PUT, DELETE | Fait | 15 |  |
 | 5 | Validation et format d'erreur v1 | À faire | | |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
@@ -89,8 +89,65 @@ Content-Type: application/json
 
 ### Partie 4 — POST / PUT / DELETE
 
+**POST**
+``` bash
+curl -i http://localhost:8000/api/v1/commandes \
+  -H "Content-Type: application/json" \
+  -d '{"id_client":1,"cree_par":1,"date_commande":"2026-12-15","mode_livraison":3,"adresse_livraison":"Antananarivo","id_statut":1,"montant_total":15000}'
+
+HTTP/1.1 201 Created
+Host: localhost:8000
+Date: Thu, 17 Dec 2026 03:56:56 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=10f59d5e1a; expires=Fri, 17 Dec 2027 09:56:56 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=80a4a3ce71384824a0eb84811355ee0b; path=/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Location: /api/v1/commandes/100
+Content-Type: application/json
+
 ```
-(commandes + codes de statut obtenus)
+
+**PUT**
+```bash
+curl -i -X PUT http://localhost:8000/api/v1/commandes/100 \des/2 \
+  -H "Content-Type: application/json" \
+  -d '{"montant_total":18000}'
+
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Thu, 17 Dec 2026 03:57:28 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=8e5975f509; expires=Fri, 17 Dec 2027 09:57:28 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=6490b794a3afb173d5f118813395602d; path=/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"message":"Commande modifi\u00e9e avec succ\u00e8s"}
+```
+
+**DELETE**
+```bash
+curl -i -X DELETE http://localhost:8000/api/v1/commandes/10DELETE http://localhost:8000/api/v1/commandes/100
+
+HTTP/1.1 200 OK
+Host: localhost:8000
+Date: Thu, 17 Dec 2026 04:01:36 GMT
+Connection: close
+X-Powered-By: PHP/8.3.6
+Set-Cookie: tracy-session=c83f47df96; expires=Fri, 17 Dec 2027 10:01:36 GMT; Max-Age=31557600; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: PHPSESSID=0537aa216212abbd0064be2eee0f6e41; path=/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-Type: application/json
+
+{"message":"Commande supprim\u00e9e avec succ\u00e8s"}
 ```
 
 ### Partie 5 — Validation (400)
